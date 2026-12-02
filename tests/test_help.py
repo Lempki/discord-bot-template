@@ -1,5 +1,8 @@
 """Tests for cogs/help.py."""
 
+import importlib
+import inspect
+import pkgutil
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -8,100 +11,277 @@ import pytest
 from discord import app_commands
 from discord.ext import commands
 
+import cogs
 from bot import BotApp
 from cogs.admin import AdminCog
 from cogs.help import (
+    CONTINUED,
     EMBED_LIMIT,
     FIELD_LIMIT,
+    FIELD_NAME_LIMIT,
     FIELDS_PER_EMBED,
     MENTION_REPLY_SECONDS,
+    Entry,
+    Feature,
     GuideButton,
+    GuideView,
     HelpCog,
-    Section,
-    build_embeds,
+    build_pages,
+    help_text_name,
+    split_text,
 )
 from cogs.moderation import ModerationCog
 from localization import LOCALES
 from tests.conftest import GUILD_ID, make_interaction, sent_messages
 from utils import database
 from utils.about import ProjectInfo, read_project_info
+from utils.i18n import SILENT
 
 EN = LOCALES["en"]
 
 
-def test_embeds_respect_every_discord_limit() -> None:
-    sections = [
-        Section(f"Section {n}", [f"`/cmd{i}` " + "x" * 200 for i in range(12)])
-        for n in range(8)
-    ]
-    embeds = build_embeds(sections, "Commands", "")
-    for embed in embeds:
-        assert len(embed.fields) <= FIELDS_PER_EMBED
-        assert len(embed) <= EMBED_LIMIT
-        assert all(len(field.value or "") <= FIELD_LIMIT for field in embed.fields)
-    assert (
-        sum(
-            field.value.count("`/cmd")
-            for e in embeds
-            for field in e.fields
-            if field.value
+def test_a_long_text_splits_without_losing_words() -> None:
+    text = "\n".join(["short line", "word " * 300, "x" * 2500, "end"])
+
+    pieces = split_text(text, FIELD_LIMIT)
+
+    assert all(len(piece) <= FIELD_LIMIT for piece in pieces)
+    assert "".join(pieces).replace(" ", "").replace("\n", "") == text.replace(
+        " ", ""
+    ).replace("\n", "")
+
+
+def test_pages_respect_every_discord_limit() -> None:
+    features = [
+        Feature(
+            f"Feature {n}",
+            "A guide. " * 50,
+            [f"/f{n}"],
+            [Entry(f"/f{n} cmd{i} <option>", "Explained. " * 60) for i in range(30)],
         )
-        == 96
-    )
+        for n in range(3)
+    ]
+    footer_room = 120
+
+    pages = build_pages("Guide", "Intro.", features, footer_room)
+
+    for page in pages:
+        embed = page.embed
+        assert len(embed.fields) <= FIELDS_PER_EMBED
+        assert len(embed) + footer_room <= EMBED_LIMIT
+        assert all(len(field.value or "") <= FIELD_LIMIT for field in embed.fields)
+        assert all(len(field.name or "") <= FIELD_NAME_LIMIT for field in embed.fields)
+    # Every command of every feature has its own header on some page.
+    headers = [field.name for page in pages for field in page.embed.fields]
+    assert len([h for h in headers if h != CONTINUED]) == 90
+    # A feature too long for one page continues on the next, under the same title.
+    assert [page.feature for page in pages].count(0) > 1
+    assert pages[0].feature is None
 
 
-async def _sections(
-    bot: BotApp, permissions: discord.Permissions, *cogs: commands.Cog
-) -> list[Section]:
+def test_an_explanation_longer_than_a_field_continues_below_its_header() -> None:
+    feature = Feature("F", "", ["/f"], [Entry("/f long", "Sentence. " * 250)])
+
+    (_, page) = build_pages("Guide", "", [feature], 0)
+
+    names = [field.name for field in page.embed.fields]
+    assert names[0] == "/f long"
+    assert names[1:] == [CONTINUED] * (len(names) - 1)
+    assert len(names) > 1
+
+
+async def _features(
+    bot: BotApp,
+    permissions: discord.Permissions,
+    *cogs_to_add: commands.Cog,
+    guild_id: int | None = GUILD_ID,
+) -> list[Feature]:
     await bot.add_cog(AdminCog(bot))
     await bot.add_cog(ModerationCog(bot))
     await bot.add_cog(HelpCog(bot))
-    for cog in cogs:
+    for cog in cogs_to_add:
         await bot.add_cog(cog)
-    interaction = make_interaction()
+    interaction = make_interaction(guild_id=guild_id)
     interaction.permissions = permissions
     interaction.translate.return_value = None
-    return await bot.cogs["Help"]._sections(interaction)  # type: ignore[attr-defined, no-any-return]
+    return await bot.cogs["Help"]._features(interaction)  # type: ignore[attr-defined, no-any-return]
 
 
 class GuideLessCog(commands.Cog, name="Gadgets"):
-    """A bot's own feature that has no guide text yet."""
+    """A bot's own feature that has no guide or explanation texts yet."""
 
     @app_commands.command(name="gizmo")
-    async def gizmo(self, interaction: discord.Interaction) -> None:
+    @app_commands.describe(size="How big the gizmo is.")
+    async def gizmo(self, interaction: discord.Interaction, size: int = 1) -> None:
         """Do a gizmo thing."""
 
 
-async def test_an_admin_reads_the_setup_and_moderation_guides(bot: BotApp) -> None:
-    sections = await _sections(bot, discord.Permissions.all())
-    by_title = {section.title: section.lines for section in sections}
+async def test_an_admin_reads_every_command_under_its_own_header(bot: BotApp) -> None:
+    features = await _features(bot, discord.Permissions.all())
+    by_title = {feature.title: feature for feature in features}
 
-    assert by_title[EN.section_admin] == [
-        EN.guide_admin,
-        EN.help_commands.format(commands="`/admin`"),
+    # The guide is what /help shows, so the help cog has no page of its own.
+    assert list(by_title) == [EN.section_moderation, EN.section_admin]
+    moderation = by_title[EN.section_moderation]
+    assert moderation.guide == EN.guide_moderation
+    # A feature's main commands come before its groups.
+    assert moderation.entries[0].usage == "/warn <member> [reason]"
+    assert moderation.entries[-1].usage == "/warnings clear <member>"
+    assert moderation.roots == [
+        "/warn",
+        "/kick",
+        "/ban",
+        "/timeout",
+        "/untimeout",
+        "/purge",
+        "/warnings",
     ]
-    # A group such as /warnings counts once in the commands line.
-    assert by_title[EN.section_moderation][1] == EN.help_commands.format(
-        commands="`/ban`, `/kick`, `/purge`, `/timeout`, `/untimeout`, `/warn`, `/warnings`"
+    admin = by_title[EN.section_admin].entries[0]
+    assert admin.usage == "/admin channel [channel]"
+    assert admin.text.startswith(EN.help_cmd_admin_channel)
+    # The options follow, as each command describes them, with any choices.
+    warnaction = next(
+        e for e in by_title[EN.section_admin].entries if "warnaction" in e.usage
     )
-    # The guide is what /help shows, so the help cog has no section of its own.
-    assert [section.title for section in sections] == [
+    assert warnaction.text.endswith(
+        "• `action` What happens at the warning limit. (Kick, Ban, Timeout)"
+    )
+
+
+async def test_a_member_reads_only_the_features_they_can_use(bot: BotApp) -> None:
+    features = await _features(bot, discord.Permissions.none(), GuideLessCog())
+
+    assert [feature.title for feature in features] == ["Gadgets"]
+
+
+async def test_server_only_commands_stay_out_of_direct_messages(bot: BotApp) -> None:
+    features = await _features(
+        bot, discord.Permissions.all(), GuideLessCog(), guild_id=None
+    )
+
+    assert [feature.title for feature in features] == ["Gadgets"]
+
+
+async def test_a_command_without_an_explanation_shows_its_description(
+    bot: BotApp,
+) -> None:
+    features = await _features(bot, discord.Permissions.none(), GuideLessCog())
+
+    assert features[0] == Feature(
+        "Gadgets",
+        "",
+        ["/gizmo"],
+        [Entry("/gizmo [size]", "Do a gizmo thing.\n• `size` How big the gizmo is.")],
+    )
+
+
+async def _open_guide(bot: BotApp) -> tuple[GuideView, MagicMock]:
+    await bot.add_cog(HelpCog(bot))
+    await bot.add_cog(AdminCog(bot))
+    await bot.add_cog(ModerationCog(bot))
+    interaction = make_interaction()
+    interaction.permissions = discord.Permissions.all()
+    interaction.translate.return_value = None
+    await bot.cogs["Help"].send_guide(interaction)  # type: ignore[attr-defined]
+    kwargs = interaction.response.send_message.call_args.kwargs
+    return kwargs["view"], interaction
+
+
+async def test_the_guide_opens_privately_on_its_overview(bot: BotApp) -> None:
+    view, interaction = await _open_guide(bot)
+
+    kwargs = interaction.response.send_message.call_args.kwargs
+    assert kwargs["ephemeral"] is True
+    overview = kwargs["embed"]
+    assert overview.title == EN.help_title
+    assert f"**{EN.section_admin}** `/admin`" in (overview.description or "")
+    pages = len(view.pages)
+    assert overview.footer.text == "\n".join(
+        [EN.help_page.format(page=1, pages=pages), EN.help_footer]
+    )
+    assert [option.label for option in view.select.options] == [
+        EN.help_overview,
         EN.section_moderation,
         EN.section_admin,
     ]
+    assert view.previous.disabled is True
+    assert view.next.disabled is False
+    assert view.opened_by is interaction
 
 
-async def test_a_member_reads_only_the_guides_they_can_use(bot: BotApp) -> None:
-    sections = await _sections(bot, discord.Permissions.none(), GuideLessCog())
+async def test_the_buttons_and_the_menu_turn_the_pages(bot: BotApp) -> None:
+    view, _ = await _open_guide(bot)
+    press = make_interaction()
+    press.response.edit_message = AsyncMock()
 
-    assert [section.title for section in sections] == ["Gadgets"]
+    await view.next.callback(press)  # type: ignore[call-arg]
+
+    assert view.page == 1
+    assert press.response.edit_message.call_args.kwargs["embed"].title == (
+        EN.section_moderation
+    )
+    admin_page = view.select.options[2].value
+    view.select._values = [admin_page]  # type: ignore[attr-defined]
+    await view.select.callback(press)
+    assert view.page == int(admin_page)
+    assert next(o for o in view.select.options if o.default).label == EN.section_admin
+    view.page = len(view.pages) - 2
+    await view.next.callback(press)  # type: ignore[call-arg]
+    assert view.next.disabled is True
 
 
-async def test_a_feature_without_a_guide_lists_its_commands_first(bot: BotApp) -> None:
-    sections = await _sections(bot, discord.Permissions.none(), GuideLessCog())
+async def test_only_the_member_who_opened_the_guide_turns_it(bot: BotApp) -> None:
+    view, interaction = await _open_guide(bot)
+    other = make_interaction(user=MagicMock(id=1))
 
-    # The bot's own features come before the core ones.
-    assert sections[0] == Section("Gadgets", ["`/gizmo` Do a gizmo thing."])
+    assert await view.interaction_check(interaction) is True
+    assert await view.interaction_check(other) is False
+
+
+async def test_the_controls_turn_off_when_the_guide_times_out(bot: BotApp) -> None:
+    view, interaction = await _open_guide(bot)
+    interaction.edit_original_response = AsyncMock()
+
+    await view.on_timeout()
+
+    assert view.select.disabled and view.previous.disabled and view.next.disabled
+    interaction.edit_original_response.assert_awaited_once_with(view=view)
+
+
+def _loaded_commands() -> list[app_commands.Command[commands.Cog, ..., object]]:
+    """Collects every command of every cog that this bot ships, except the help cog's own."""
+    found: list[app_commands.Command[commands.Cog, ..., object]] = []
+    for module_info in pkgutil.iter_modules(cogs.__path__):
+        module = importlib.import_module(f"cogs.{module_info.name}")
+        for _, cls in inspect.getmembers(module, inspect.isclass):
+            if not issubclass(cls, commands.Cog) or cls.__module__ != module.__name__:
+                continue
+            if cls is HelpCog:
+                continue
+            for command in cls.__cog_app_commands__:
+                if isinstance(command, app_commands.Group):
+                    found += [
+                        c
+                        for c in command.walk_commands()
+                        if isinstance(c, app_commands.Command)
+                    ]
+                else:
+                    found.append(command)
+    return found
+
+
+@pytest.mark.parametrize("code", [code for code in LOCALES if code != SILENT])
+def test_every_command_is_explained_in_every_language(code: str) -> None:
+    strings = LOCALES[code]
+    missing = [
+        help_text_name(command)
+        for command in _loaded_commands()
+        if not getattr(strings, help_text_name(command), "")
+    ]
+    assert missing == [], (
+        f"Language '{code}' has no /help explanation for: {', '.join(missing)}. "
+        "Add the field to Strings and give it a text in every language."
+    )
 
 
 async def test_the_introduction_names_the_bot_channel(db: None, bot: BotApp) -> None:
@@ -246,7 +426,7 @@ async def test_without_read_message_history_the_reply_goes_to_the_channel(
     assert message.channel.send.call_args.args == (EN.mention_reply,)
 
 
-async def test_the_guide_button_shows_the_guide_privately(bot: BotApp) -> None:
+async def test_the_guide_button_opens_the_overview_privately(bot: BotApp) -> None:
     await bot.add_cog(HelpCog(bot))
     await bot.add_cog(AdminCog(bot))
     cog = bot.cogs["Help"]
@@ -258,8 +438,8 @@ async def test_the_guide_button_shows_the_guide_privately(bot: BotApp) -> None:
 
     kwargs = press.response.send_message.call_args.kwargs
     assert kwargs["ephemeral"] is True
-    assert kwargs["embeds"][0].title == EN.help_title
-    assert kwargs["embeds"][-1].footer.text == EN.help_footer
+    assert kwargs["embed"].title == EN.help_title
+    assert isinstance(kwargs["view"], GuideView)
 
 
 async def test_about_counts_only_where_the_bot_installs(bot: BotApp) -> None:

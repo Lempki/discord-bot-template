@@ -48,4 +48,6 @@ Read it before changing code. When the repositories are cloned side by side, the
 * `uv run pytest` fails when a language misses a message or a command translation.
 * Group a feature's commands under one `app_commands.Group` named after the feature, such as `/music pause` or `/warnings list`, so each name says what it acts on.
   Only a feature's main entry point, such as `/play`, stays a top-level command, and no action gets a second name.
-* Give every feature a `guide_<cog>` text in every language, which `/help` shows with the feature's commands.
+* Give every feature a `guide_<cog>` text in every language, which opens the feature's page in `/help`.
+* Give every command a `help_cmd_<command>` text in every language, such as `help_cmd_music_seek`, which explains it under its own header in `/help`.
+  The options need no explanation there, because `/help` lists each option's own description below it.

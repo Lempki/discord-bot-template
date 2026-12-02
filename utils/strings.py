@@ -207,10 +207,13 @@ class CoreStrings:
     # Help. A section_<cog> field names the section of that cog.
     # A cog without a section field falls back to its own name.
     # A guide_<cog> field explains that feature, and a cog without one lists its commands.
-    # help_commands uses {commands}, and help_bot_channel uses {channel}.
+    # help_bot_channel uses {channel}, and help_page uses {page} and {pages}.
+    # help_overview names the overview in the guide's menu, and help_select is the menu's placeholder.
     help_title: str = ""
     help_intro: str = ""
-    help_commands: str = ""
+    help_page: str = ""
+    help_overview: str = ""
+    help_select: str = ""
     help_bot_channel: str = ""
     guide_media: str = ""
     guide_voice: str = ""
@@ -256,6 +259,56 @@ class CoreStrings:
     section_moderation: str = ""
     section_template: str = ""
     section_voice: str = ""
+    # A help_cmd_<command> field explains one command in /help, such as help_cmd_music_seek.
+    # A test checks that every command of every loaded cog has one.
+    help_cmd_play: str = ""
+    help_cmd_music_stop: str = ""
+    help_cmd_music_pause: str = ""
+    help_cmd_music_seek: str = ""
+    help_cmd_music_volume: str = ""
+    help_cmd_music_skip: str = ""
+    help_cmd_music_previous: str = ""
+    help_cmd_music_loop: str = ""
+    help_cmd_music_lyrics: str = ""
+    help_cmd_queue_show: str = ""
+    help_cmd_queue_remove: str = ""
+    help_cmd_queue_move: str = ""
+    help_cmd_queue_shuffle: str = ""
+    help_cmd_queue_clear: str = ""
+    help_cmd_queue_skipto: str = ""
+    help_cmd_voice_join: str = ""
+    help_cmd_voice_leave: str = ""
+    help_cmd_voice_stop: str = ""
+    help_cmd_info_server: str = ""
+    help_cmd_info_member: str = ""
+    help_cmd_info_avatar: str = ""
+    help_cmd_warn: str = ""
+    help_cmd_warnings_list: str = ""
+    help_cmd_warnings_remove: str = ""
+    help_cmd_warnings_clear: str = ""
+    help_cmd_kick: str = ""
+    help_cmd_ban: str = ""
+    help_cmd_timeout: str = ""
+    help_cmd_untimeout: str = ""
+    help_cmd_purge: str = ""
+    help_cmd_admin_channel: str = ""
+    help_cmd_admin_autorole: str = ""
+    help_cmd_admin_djrole: str = ""
+    help_cmd_admin_fairqueue: str = ""
+    help_cmd_admin_loudness: str = ""
+    help_cmd_admin_leavecleanup: str = ""
+    help_cmd_admin_goodbye: str = ""
+    help_cmd_admin_warnthreshold: str = ""
+    help_cmd_admin_warnaction: str = ""
+    help_cmd_admin_warntimeout: str = ""
+    help_cmd_admin_status: str = ""
+    help_cmd_admin_automod_add: str = ""
+    help_cmd_admin_automod_remove: str = ""
+    help_cmd_admin_automod_list: str = ""
+    help_cmd_admin_automod_preset: str = ""
+    help_cmd_admin_automod_alert: str = ""
+    help_cmd_admin_automod_escalation: str = ""
+    help_cmd_example_hello: str = ""
 
     # Admin. Placeholders are {channel}, {role}, {count}, {action}, {autorole}, and {threshold}.
     # admin_timeout_set uses {minutes}.
@@ -498,15 +551,14 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "help_footer": "/about shows the bot's version, how long it has been online, and its response time.",
         "mention_reply": "Here is what I can do. The guide opens only for you.",
         "mention_button": "Show the guide",
-        "help_intro": "Each part below explains one of the bot's features and the commands that belong to it. Discord's / menu shows every command with its options.",
-        "help_commands": "Commands: {commands}",
+        "help_intro": "Each feature has its own page, where every command is explained with its options. Pick a feature from the menu, or turn the pages with the arrows.",
         "help_bot_channel": "In this server, the music and voice commands work only in {channel}.",
-        "guide_media": "Join a voice channel, then use `/play` with a YouTube, SoundCloud, or Spotify link, or with words to search for. Each song shows on a panel whose buttons pause, skip, go back, and repeat, and `/queue show` lists what waits. `/music` and `/queue` hold the other controls. Spotify songs, albums, and public playlists work, and a playlist plays at most its first 100 songs. When the server has a DJ role, some controls belong to DJs while others listen, and skips go by vote. When the queue takes turns, each member's songs play in rotation with the others'. The panel's 📩 button sends you the playing song.",
-        "guide_voice": "The bot joins your voice channel when a feature needs it, and leaves on its own when everyone else has left or nothing has played for a while. `/voice join` brings it to your channel, `/voice leave` sends it out, and `/voice stop` stops the sound that plays now.",
-        "guide_moderation": "`/warn` gives a member a warning, and at the server's limit the bot kicks, bans, or times them out. `/warnings` lists and removes warnings, and `/timeout`, `/kick`, and `/ban` act at once. `/purge` deletes recent messages. Right-click a member and choose Apps, then Warn, to warn them quickly. Anyone can right-click a message and choose Report to moderators, which sends it to the AutoMod alert channel.",
-        "guide_admin": "`/admin` sets the bot up for this server. `/admin channel` picks the channel for the music and voice commands and for the welcome, `/admin autorole` gives new members a role, `/admin djrole` picks who controls the music, `/admin fairqueue` makes the queue take turns between members, `/admin loudness` evens out how loud songs are, `/admin leavecleanup` drops the waiting songs of members who leave voice, `/admin goodbye` says goodbye to members who leave, and `/admin automod` manages Discord's AutoMod filters. `/admin status` shows every setting.",
-        "guide_template": "`/example hello` shows how a command of a new feature works. A new feature starts as a copy of cogs/template.py.",
-        "guide_info": "`/info server` shows the server's age, size, and boosts, `/info member` shows when a member joined and their roles, and `/info avatar` shows an avatar in full size. Only you see the answers.",
+        "guide_media": "The bot plays music from YouTube, SoundCloud, and Spotify in your voice channel. Each song shows on a panel whose buttons pause, skip, go back, repeat, show the queue and the lyrics, and send the song to you. When the server has a DJ role, some controls belong to DJs while others listen, and skips go by vote.",
+        "guide_voice": "The bot joins your voice channel when a feature needs it. It leaves on its own when everyone else has left, or when nothing has played for 10 minutes.",
+        "guide_moderation": "Warnings, timeouts, kicks, bans, and cleaning up messages. Each command needs the Discord permission that it acts with. Right-click a member and choose Apps, then Warn, to warn them quickly. Anyone can right-click a message and choose Apps, then Report to moderators, which sends it to the AutoMod alert channel.",
+        "guide_admin": "The bot's settings for this server, for members who can manage the server. `/admin status` shows every setting at once.",
+        "guide_template": "An example feature, which shows how a command of a new feature works.",
+        "guide_info": "Facts about this server and its members. Only you see the answers.",
         "section_info": "Info",
         "info_created": "Created",
         "info_owner": "Owner",
@@ -533,6 +585,57 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "section_moderation": "Moderation",
         "section_template": "Template",
         "section_voice": "Voice",
+        "help_page": "Page {page} of {pages}",
+        "help_overview": "Overview",
+        "help_select": "Jump to a feature",
+        "help_cmd_play": "Join a voice channel first. Paste a link to a song, a playlist, or an album, or type words to search for, and Discord suggests matches while you type. Spotify songs, albums, and public playlists work, and a playlist adds at most its first 100 songs. A song goes to the end of the queue unless `when` says Next or Now. Now interrupts the playing song, which needs the DJ role while others listen, when the server has one. When the queue takes turns, each member's songs play in rotation with the others'.\nExample: `/play query:never gonna give you up when:Next`",
+        "help_cmd_music_stop": "Stops the music and clears the whole queue. When the server has a DJ role, only DJs can do this while others listen.",
+        "help_cmd_music_pause": "Pauses the playing song, and the same command resumes it. The panel's pause button does the same.",
+        "help_cmd_music_seek": "Jumps to a point in the playing song. Write the point as seconds, as minutes and seconds, or as hours, minutes, and seconds. You can change your own songs, and others' songs when you control the music. A live stream cannot jump.\nExample: `/music seek position:1:30`",
+        "help_cmd_music_volume": "Without `percent`, shows the volume. With it, sets the volume of this server's music, which stays for the songs after this one. A server starts at 50%. When the server has a DJ role, only DJs can do this while others listen.\nExample: `/music volume percent:30`",
+        "help_cmd_music_skip": "Skips the playing song at once when you added it, when you control the music, or when at most two members listen. Otherwise your skip is a vote, and the song is skipped once half of the listeners have voted. Votes are only needed when the server has a DJ role.",
+        "help_cmd_music_previous": "Plays the song before the current one again. It goes back up to 20 songs, one at a time. The panel's back button does the same.",
+        "help_cmd_music_loop": "Off plays the queue once. This song repeats the playing song until you change the mode. The whole queue repeats every song of the queue in turn. The panel's repeat button steps through the same modes. When the server has a DJ role, only DJs can do this while others listen.",
+        "help_cmd_music_lyrics": "Shows the lyrics of the playing song, only to you. Name another song to look up its lyrics instead, with its artist for the best match. The lyrics come from LRCLIB, and very long lyrics are cut. The panel's 🎤 button shows the same.\nExample: `/music lyrics song:Rick Astley Never Gonna Give You Up`",
+        "help_cmd_queue_show": "Shows the playing song and the waiting songs, ten per page, only to you. Its numbers are the positions that the other /queue commands take. The panel's queue button shows the same.",
+        "help_cmd_queue_remove": "Removes the song at a position of `/queue show` from the queue. You can change your own songs, and others' songs when you control the music.\nExample: `/queue remove position:3`",
+        "help_cmd_queue_move": "Moves the song at `position` to the place `to`, and the songs between them shift by one. You can change your own songs, and others' songs when you control the music.\nExample: `/queue move position:5 to:1` plays song 5 next.",
+        "help_cmd_queue_shuffle": "Shuffles the waiting songs into a random order, while the playing song plays on. When the server has a DJ role, only DJs can do this while others listen.",
+        "help_cmd_queue_clear": "Removes every waiting song, while the playing song plays to its end. When the server has a DJ role, only DJs can do this while others listen.",
+        "help_cmd_queue_skipto": "Skips straight to the song at a position of `/queue show`, and the songs before it leave the queue. When the server has a DJ role, only DJs can do this while others listen.\nExample: `/queue skipto position:4`",
+        "help_cmd_voice_join": "Brings the bot to the voice channel you are in, or moves it there from another channel. The features that play sound join on their own, so you rarely need this.",
+        "help_cmd_voice_leave": "Sends the bot out of its voice channel and stops what plays. The bot also leaves on its own when everyone else has left, or when nothing has played for 10 minutes.",
+        "help_cmd_voice_stop": "Stops the sound that plays now, such as a clip, speech, or a song. When music plays, the next song of the queue starts, and the skip goes by vote as with `/music skip`.",
+        "help_cmd_info_server": "Shows when this server was created, its owner, how many members, channels, and roles it has, and its boost level. Only you see the answer.",
+        "help_cmd_info_member": "Shows when a member created their account and joined this server, since when they boost it, and their roles from the highest down. Leave `member` empty to see yourself. Only you see the answer.",
+        "help_cmd_info_avatar": "Shows a member's avatar in full size, or their server avatar when they have one. Leave `member` empty to see your own. Only you see the answer.",
+        "help_cmd_warn": "Gives a member a warning with an optional reason, which `/warnings list` shows. When their warnings reach the server's limit, the bot kicks, bans, or times them out, as `/admin warnaction` sets. Until an admin changes them, the limit is 3 warnings and the action is a kick. You cannot act on yourself, the server owner, the bot, or a member whose highest role is as high as yours. Needs the Kick Members permission.\nExample: `/warn member:@Name reason:Spam in the general channel`",
+        "help_cmd_warnings_list": "Lists a member's warnings in this server, with their numbers, reasons, and dates. `/warnings remove` takes those numbers. Needs the Kick Members permission.",
+        "help_cmd_warnings_remove": "Removes one warning by the number that `/warnings list` shows, so the member's count drops by one. Needs the Kick Members permission.\nExample: `/warnings remove warning_id:12`",
+        "help_cmd_warnings_clear": "Removes every warning that a member has in this server, so their count starts over. Needs the Kick Members permission.",
+        "help_cmd_kick": "Removes a member from this server. They can join again with an invite. The reason shows in the server's audit log. You cannot act on yourself, the server owner, the bot, or a member whose highest role is as high as yours. Needs the Kick Members permission.",
+        "help_cmd_ban": "Bans a member, so they cannot join again until the ban is lifted in the server settings. Discord also deletes their messages of the last day. The reason shows in the server's audit log. You cannot act on yourself, the server owner, the bot, or a member whose highest role is as high as yours. Needs the Ban Members permission.",
+        "help_cmd_timeout": "Times a member out for the chosen length, so they cannot write, react, or speak in voice until it ends. `/untimeout` lifts it early. The reason shows in the server's audit log. You cannot act on yourself, the server owner, the bot, or a member whose highest role is as high as yours. Needs the Timeout Members permission.\nExample: `/timeout member:@Name length:10 minutes`",
+        "help_cmd_untimeout": "Lifts a member's timeout at once, so they can write and speak again. Needs the Timeout Members permission.",
+        "help_cmd_purge": "Deletes up to `count` of the newest messages in this channel. With `member`, it deletes only that member's messages among the last 500. Discord deletes messages in bulk only while they are younger than 14 days, so older ones stay. Needs the Manage Messages permission.\nExample: `/purge count:20`",
+        "help_cmd_admin_channel": "Limits the bot's sound commands, such as music and voice, to one channel, where the bot also welcomes new members. Leave `channel` empty to allow every channel again, which also turns the welcome off.\nExample: `/admin channel channel:#music`",
+        "help_cmd_admin_autorole": "Gives a role to every member who joins this server. Leave `role` empty to give none. The bot's own role must be above the role it gives.",
+        "help_cmd_admin_djrole": "Picks the DJ role. While others listen, only DJs and members who can manage the server can stop the music, shuffle or clear the queue, repeat, change the volume, skip without a vote, and change others' songs. A member alone with the bot controls everything. Leave `role` empty to let everyone control the music.",
+        "help_cmd_admin_fairqueue": "When on, the queue takes turns between the members who add songs, so one member's playlist cannot keep the others waiting. When off, songs play in the order they were added.",
+        "help_cmd_admin_loudness": "When on, every song plays at about the same loudness, so a quiet song and a loud one sound alike. When off, each song plays at its own loudness.",
+        "help_cmd_admin_leavecleanup": "When on, the waiting songs of a member who leaves the voice channel leave the queue after two minutes, unless they come back before that.",
+        "help_cmd_admin_goodbye": "When on, the bot says goodbye in the bot channel when a member leaves this server. It needs the channel that `/admin channel` sets.",
+        "help_cmd_admin_warnthreshold": "Sets how many warnings a member can get before the warning action happens to them. The default is 3.\nExample: `/admin warnthreshold count:5`",
+        "help_cmd_admin_warnaction": "Sets what happens to a member who reaches the warning limit: a kick, a ban, or a timeout. The default is a kick. A timeout lasts as long as `/admin warntimeout` sets.",
+        "help_cmd_admin_warntimeout": "Sets in minutes how long the timeout of the warning action lasts. The default is 60 minutes, and the longest is 28 days.\nExample: `/admin warntimeout minutes:1440` for one day",
+        "help_cmd_admin_status": "Shows every setting of the bot in this server, including the AutoMod filters that the bot manages. Only you see it.",
+        "help_cmd_admin_automod_add": "Adds words or phrases to the bot's own AutoMod rule, which blocks every message that contains one. Separate them with commas. A * at the start or end of a keyword matches the rest of a word, as in spam*. Case does not matter. The rule holds up to 1000 keywords of at most 60 characters each.\nExample: `/admin automod add keywords:spam*, free nitro`",
+        "help_cmd_admin_automod_remove": "Removes keywords from the bot's AutoMod rule. Write them as `/admin automod list` shows them, separated by commas.\nExample: `/admin automod remove keywords:spam*`",
+        "help_cmd_admin_automod_list": "Lists every keyword of the bot's AutoMod rule, only to you.",
+        "help_cmd_admin_automod_preset": "Turns one of Discord's own word lists on or off, for profanity, sexual content, or slurs. AutoMod then blocks the messages that use those words.\nExample: `/admin automod preset category:Slurs enabled:True`",
+        "help_cmd_admin_automod_alert": "Picks the channel where AutoMod posts the messages it blocked, and where members' reports and the warnings that AutoMod gives go. Leave `channel` empty to turn the alerts off.",
+        "help_cmd_admin_automod_escalation": "Add a warning gives a warning to a member whose message AutoMod blocks, at most once in 10 seconds, so the warning limit applies to them as well. Nothing more only blocks the message.",
+        "help_cmd_example_hello": "Says hello, only to you. It shows how a command of a new feature looks, and a new feature starts as a copy of cogs/template.py.",
         "admin_channel_set": "Bot channel set to {channel}.",
         "admin_channel_cleared": "Bot channel restriction removed.",
         "admin_autorole_set": "Auto-role set to {role}.",
@@ -775,15 +878,14 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "help_footer": "/about näyttää botin version, kuinka kauan se on ollut päällä ja sen vasteajan.",
         "mention_reply": "Tässä, mitä osaan. Ohje aukeaa vain sinulle.",
         "mention_button": "Näytä ohje",
-        "help_intro": "Jokainen alla oleva osa kertoo yhdestä botin ominaisuudesta ja sen komennoista. Discordin /-valikko näyttää kaikki komennot vaihtoehtoineen.",
-        "help_commands": "Komennot: {commands}",
+        "help_intro": "Jokaisella ominaisuudella on oma sivunsa, jolla jokainen komento vaihtoehtoineen on selitetty. Valitse ominaisuus valikosta tai selaa sivuja nuolilla.",
         "help_bot_channel": "Tällä palvelimella musiikki- ja äänikomennot toimivat vain kanavalla {channel}.",
-        "guide_media": "Liity äänikanavalle ja käytä `/play`-komentoa YouTube-, SoundCloud- tai Spotify-linkin tai hakusanojen kanssa. Jokainen kappale näkyy paneelissa, jonka painikkeilla voi tauottaa, ohittaa, palata ja toistaa, ja `/queue show` näyttää jonon. `/music` ja `/queue` sisältävät muut säätimet. Spotifyn kappaleet, albumit ja julkiset soittolistat toimivat, mutta soittolistasta soi enintään sen 100 ensimmäistä kappaletta. Jos palvelimella on DJ-rooli, osa säätimistä kuuluu DJ:lle muiden kuunnellessa, ja ohitukset äänestetään. Kun jono vuorottelee, kunkin jäsenen kappaleet soivat vuorotellen muiden kanssa. Paneelin 📩-painike lähettää sinulle soivan kappaleen.",
-        "guide_voice": "Botti liittyy äänikanavallesi, kun jokin ominaisuus tarvitsee sitä, ja poistuu itse, kun muut ovat lähteneet tai mitään ei ole soinut hetkeen. `/voice join` tuo sen kanavallesi, `/voice leave` lähettää sen pois, ja `/voice stop` pysäyttää nyt soivan äänen.",
-        "guide_moderation": "`/warn` antaa jäsenelle varoituksen, ja kun varoitusraja täyttyy, botti potkaisee jäsenen, antaa porttikiellon tai aikalisän. `/warnings` näyttää ja poistaa varoituksia, ja `/timeout`, `/kick` ja `/ban` toimivat heti. `/purge` poistaa viimeisimmät viestit. Napsauta jäsentä hiiren oikealla ja valitse Sovellukset ja Varoita, niin varoitat nopeasti. Kuka tahansa voi napsauttaa viestiä hiiren oikealla ja valita Ilmoita moderaattoreille, jolloin viesti menee AutoMod-hälytyskanavalle.",
-        "guide_admin": "`/admin` määrittää botin tälle palvelimelle. `/admin channel` valitsee kanavan musiikki- ja äänikomennoille sekä tervetulotoivotukselle, `/admin autorole` antaa uusille jäsenille roolin, `/admin djrole` valitsee, kuka ohjaa musiikkia, `/admin fairqueue` saa jonon vuorottelemaan jäsenten kesken, `/admin loudness` tasaa kappaleiden äänenvoimakkuuden, `/admin leavecleanup` poistaa äänikanavalta lähtevien jäsenten odottavat kappaleet, `/admin goodbye` hyvästelee lähtevät jäsenet, ja `/admin automod` hallitsee Discordin AutoMod-suodattimia. `/admin status` näyttää kaikki asetukset.",
-        "guide_template": "`/example hello` näyttää, miten uuden ominaisuuden komento toimii. Uusi ominaisuus alkaa kopiona tiedostosta cogs/template.py.",
-        "guide_info": "`/info server` näyttää palvelimen iän, koon ja tehostukset, `/info member` näyttää, milloin jäsen liittyi ja hänen roolinsa, ja `/info avatar` näyttää profiilikuvan täysikokoisena. Vain sinä näet vastaukset.",
+        "guide_media": "Botti soittaa musiikkia YouTubesta, SoundCloudista ja Spotifysta äänikanavallasi. Jokainen kappale näkyy paneelissa, jonka painikkeilla voi tauottaa, ohittaa, palata, toistaa, näyttää jonon ja sanat sekä lähettää kappaleen itselleen. Jos palvelimella on DJ-rooli, osa säätimistä kuuluu DJ:lle muiden kuunnellessa, ja ohitukset äänestetään.",
+        "guide_voice": "Botti liittyy äänikanavallesi, kun jokin ominaisuus tarvitsee sitä. Se poistuu itse, kun muut ovat lähteneet tai mitään ei ole soinut 10 minuuttiin.",
+        "guide_moderation": "Varoitukset, aikalisät, potkut, porttikiellot ja viestien siivous. Jokainen komento vaatii sen Discord-oikeuden, jolla se toimii. Napsauta jäsentä hiiren oikealla ja valitse Sovellukset ja Varoita, niin varoitat nopeasti. Kuka tahansa voi napsauttaa viestiä hiiren oikealla ja valita Sovellukset ja Ilmoita moderaattoreille, jolloin viesti menee AutoMod-hälytyskanavalle.",
+        "guide_admin": "Botin asetukset tällä palvelimella jäsenille, jotka voivat hallita palvelinta. `/admin status` näyttää kaikki asetukset kerralla.",
+        "guide_template": "Esimerkkiominaisuus, joka näyttää, miten uuden ominaisuuden komento toimii.",
+        "guide_info": "Tietoja tästä palvelimesta ja sen jäsenistä. Vastaukset näet vain sinä.",
         "section_info": "Tiedot",
         "info_created": "Luotu",
         "info_owner": "Omistaja",
@@ -810,6 +912,57 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "section_moderation": "Moderointi",
         "section_template": "Malli",
         "section_voice": "Ääni",
+        "help_page": "Sivu {page}/{pages}",
+        "help_overview": "Yleiskatsaus",
+        "help_select": "Siirry ominaisuuteen",
+        "help_cmd_play": "Liity ensin äänikanavalle. Liitä kappaleen, soittolistan tai albumin linkki tai kirjoita hakusanoja, niin Discord ehdottaa osumia kirjoittaessasi. Spotifyn kappaleet, albumit ja julkiset soittolistat toimivat, ja soittolistasta lisätään enintään sen 100 ensimmäistä kappaletta. Kappale menee jonon loppuun, ellei `when`-kohdassa ole Seuraavaksi tai Heti. Heti keskeyttää soivan kappaleen, ja muiden kuunnellessa se vaatii DJ-roolin, jos palvelimella on sellainen. Kun jono vuorottelee, kunkin jäsenen kappaleet soivat vuorotellen muiden kanssa.\nEsimerkki: `/play query:never gonna give you up when:Seuraavaksi`",
+        "help_cmd_music_stop": "Pysäyttää musiikin ja tyhjentää koko jonon. Jos palvelimella on DJ-rooli, vain DJ:t voivat tehdä tämän muiden kuunnellessa.",
+        "help_cmd_music_pause": "Tauottaa soivan kappaleen, ja sama komento jatkaa soittoa. Paneelin taukopainike tekee saman.",
+        "help_cmd_music_seek": "Hyppää kohtaan soivassa kappaleessa. Kirjoita kohta sekunteina, minuutteina ja sekunteina tai tunteina, minuutteina ja sekunteina. Voit muuttaa omia kappaleitasi ja muiden kappaleita, jos ohjaat musiikkia. Suoratoistossa ei voi hypätä.\nEsimerkki: `/music seek position:1:30`",
+        "help_cmd_music_volume": "Ilman `percent`-kohtaa näyttää äänenvoimakkuuden. Sen kanssa asettaa palvelimen musiikin äänenvoimakkuuden, joka pysyy myös seuraavissa kappaleissa. Palvelimen äänenvoimakkuus on aluksi 50 %. Jos palvelimella on DJ-rooli, vain DJ:t voivat tehdä tämän muiden kuunnellessa.\nEsimerkki: `/music volume percent:30`",
+        "help_cmd_music_skip": "Ohittaa soivan kappaleen heti, jos lisäsit sen itse, ohjaat musiikkia tai kuuntelijoita on enintään kaksi. Muuten ohituksesi on ääni, ja kappale ohitetaan, kun puolet kuuntelijoista on äänestänyt. Ääniä tarvitaan vain, jos palvelimella on DJ-rooli.",
+        "help_cmd_music_previous": "Soittaa uudelleen nykyistä edeltäneen kappaleen. Taaksepäin pääsee 20 kappaletta, yksi kerrallaan. Paneelin paluupainike tekee saman.",
+        "help_cmd_music_loop": "Tilassa Pois jono soi kerran. Tilassa Tämä kappale soiva kappale toistuu, kunnes vaihdat tilaa. Tilassa Koko jono jonon kappaleet soivat yhä uudelleen vuorotellen. Paneelin toistopainike käy läpi samat tilat. Jos palvelimella on DJ-rooli, vain DJ:t voivat tehdä tämän muiden kuunnellessa.",
+        "help_cmd_music_lyrics": "Näyttää soivan kappaleen sanat vain sinulle. Kirjoita toisen kappaleen nimi, niin näet sen sanat. Esittäjän nimi auttaa löytämään oikeat sanat. Sanat tulevat LRCLIB-palvelusta, ja hyvin pitkät sanat katkaistaan. Paneelin 🎤-painike näyttää saman.\nEsimerkki: `/music lyrics song:Rick Astley Never Gonna Give You Up`",
+        "help_cmd_queue_show": "Näyttää soivan kappaleen ja jonossa odottavat kappaleet, kymmenen sivulla, vain sinulle. Sen numerot ovat sijat, joita muut /queue-komennot käyttävät. Paneelin jonopainike näyttää saman.",
+        "help_cmd_queue_remove": "Poistaa jonosta kappaleen, joka on `/queue show` -listassa annetulla sijalla. Voit muuttaa omia kappaleitasi ja muiden kappaleita, jos ohjaat musiikkia.\nEsimerkki: `/queue remove position:3`",
+        "help_cmd_queue_move": "Siirtää sijalla `position` olevan kappaleen sijalle `to`, ja niiden välissä olevat kappaleet siirtyvät yhdellä. Voit muuttaa omia kappaleitasi ja muiden kappaleita, jos ohjaat musiikkia.\nEsimerkki: `/queue move position:5 to:1` soittaa kappaleen 5 seuraavaksi.",
+        "help_cmd_queue_shuffle": "Sekoittaa odottavat kappaleet satunnaiseen järjestykseen, ja soiva kappale soi edelleen. Jos palvelimella on DJ-rooli, vain DJ:t voivat tehdä tämän muiden kuunnellessa.",
+        "help_cmd_queue_clear": "Poistaa kaikki odottavat kappaleet, ja soiva kappale soi loppuun. Jos palvelimella on DJ-rooli, vain DJ:t voivat tehdä tämän muiden kuunnellessa.",
+        "help_cmd_queue_skipto": "Hyppää suoraan `/queue show` -listan sijalla olevaan kappaleeseen, ja sitä edeltävät kappaleet poistuvat jonosta. Jos palvelimella on DJ-rooli, vain DJ:t voivat tehdä tämän muiden kuunnellessa.\nEsimerkki: `/queue skipto position:4`",
+        "help_cmd_voice_join": "Tuo botin äänikanavalle, jolla olet, tai siirtää sen sinne toiselta kanavalta. Ääntä soittavat ominaisuudet liittyvät itse, joten tätä tarvitaan harvoin.",
+        "help_cmd_voice_leave": "Lähettää botin pois äänikanavalta ja pysäyttää sen, mikä soi. Botti poistuu myös itse, kun muut ovat lähteneet tai mitään ei ole soinut 10 minuuttiin.",
+        "help_cmd_voice_stop": "Pysäyttää nyt soivan äänen, kuten leikkeen, puheen tai kappaleen. Kun musiikki soi, jonon seuraava kappale alkaa, ja ohitus äänestetään samoin kuin komennolla `/music skip`.",
+        "help_cmd_info_server": "Näyttää, milloin tämä palvelin luotiin, sen omistajan, jäsenten, kanavien ja roolien määrän sekä tehostustason. Vastauksen näet vain sinä.",
+        "help_cmd_info_member": "Näyttää, milloin jäsen loi tilinsä ja liittyi tälle palvelimelle, mistä lähtien hän on tehostanut sitä ja hänen roolinsa korkeimmasta alkaen. Jätä `member` tyhjäksi, niin näet omat tietosi. Vastauksen näet vain sinä.",
+        "help_cmd_info_avatar": "Näyttää jäsenen profiilikuvan täysikokoisena tai hänen palvelinkohtaisen profiilikuvansa, jos hänellä on sellainen. Jätä `member` tyhjäksi, niin näet omasi. Vastauksen näet vain sinä.",
+        "help_cmd_warn": "Antaa jäsenelle varoituksen, jolle voi antaa syyn, ja `/warnings list` näyttää sen. Kun jäsenen varoitukset täyttävät palvelimen rajan, botti potkaisee jäsenen, antaa porttikiellon tai aikalisän sen mukaan, mitä `/admin warnaction` asettaa. Kunnes ylläpitäjä muuttaa niitä, raja on 3 varoitusta ja seuraus on potkut. Et voi kohdistaa tätä itseesi, palvelimen omistajaan, bottiin tai jäseneen, jonka korkein rooli on yhtä korkea kuin sinun. Vaatii oikeuden potkia jäseniä.\nEsimerkki: `/warn member:@Nimi reason:Roskapostia yleisellä kanavalla`",
+        "help_cmd_warnings_list": "Näyttää jäsenen varoitukset tällä palvelimella numeroineen, syineen ja päivämäärineen. `/warnings remove` käyttää näitä numeroita. Vaatii oikeuden potkia jäseniä.",
+        "help_cmd_warnings_remove": "Poistaa yhden varoituksen `/warnings list` -listan numeron perusteella, joten jäsenen varoitusten määrä laskee yhdellä. Vaatii oikeuden potkia jäseniä.\nEsimerkki: `/warnings remove warning_id:12`",
+        "help_cmd_warnings_clear": "Poistaa kaikki jäsenen varoitukset tällä palvelimella, joten laskenta alkaa alusta. Vaatii oikeuden potkia jäseniä.",
+        "help_cmd_kick": "Poistaa jäsenen tältä palvelimelta. Hän voi liittyä uudelleen kutsulla. Syy näkyy palvelimen tarkastuslokissa. Et voi kohdistaa tätä itseesi, palvelimen omistajaan, bottiin tai jäseneen, jonka korkein rooli on yhtä korkea kuin sinun. Vaatii oikeuden potkia jäseniä.",
+        "help_cmd_ban": "Antaa jäsenelle porttikiellon, joten hän ei voi liittyä uudelleen, ennen kuin kielto poistetaan palvelimen asetuksista. Discord poistaa myös hänen viimeisen vuorokauden viestinsä. Syy näkyy palvelimen tarkastuslokissa. Et voi kohdistaa tätä itseesi, palvelimen omistajaan, bottiin tai jäseneen, jonka korkein rooli on yhtä korkea kuin sinun. Vaatii oikeuden antaa porttikieltoja.",
+        "help_cmd_timeout": "Antaa jäsenelle aikalisän valitun ajan ajaksi, joten hän ei voi kirjoittaa, reagoida eikä puhua äänikanavalla ennen sen päättymistä. `/untimeout` lopettaa sen aikaisemmin. Syy näkyy palvelimen tarkastuslokissa. Et voi kohdistaa tätä itseesi, palvelimen omistajaan, bottiin tai jäseneen, jonka korkein rooli on yhtä korkea kuin sinun. Vaatii oikeuden antaa aikalisiä.\nEsimerkki: `/timeout member:@Nimi length:10 minuuttia`",
+        "help_cmd_untimeout": "Lopettaa jäsenen aikalisän heti, joten hän voi taas kirjoittaa ja puhua. Vaatii oikeuden antaa aikalisiä.",
+        "help_cmd_purge": "Poistaa tältä kanavalta enintään `count` uusinta viestiä. Kun `member` on annettu, se poistaa vain kyseisen jäsenen viestejä viimeisimpien 500 joukosta. Discord poistaa viestejä kerralla vain, kun ne ovat alle 14 päivää vanhoja, joten vanhemmat jäävät. Vaatii oikeuden hallita viestejä.\nEsimerkki: `/purge count:20`",
+        "help_cmd_admin_channel": "Rajaa botin äänikomennot, kuten musiikin ja äänikanavan komennot, yhdelle kanavalle, jolla botti myös toivottaa uudet jäsenet tervetulleiksi. Jätä `channel` tyhjäksi, niin kaikki kanavat sallitaan taas ja tervetulotoivotus loppuu.\nEsimerkki: `/admin channel channel:#musiikki`",
+        "help_cmd_admin_autorole": "Antaa roolin jokaiselle tälle palvelimelle liittyvälle jäsenelle. Jätä `role` tyhjäksi, niin rooleja ei anneta. Botin oman roolin on oltava annettavan roolin yläpuolella.",
+        "help_cmd_admin_djrole": "Valitsee DJ-roolin. Muiden kuunnellessa vain DJ:t ja palvelinta hallitsevat jäsenet voivat pysäyttää musiikin, sekoittaa tai tyhjentää jonon, toistaa, muuttaa äänenvoimakkuutta, ohittaa ilman äänestystä ja muuttaa muiden kappaleita. Yksin botin kanssa oleva jäsen ohjaa kaikkea. Jätä `role` tyhjäksi, niin kaikki voivat ohjata musiikkia.",
+        "help_cmd_admin_fairqueue": "Kun asetus on käytössä, jono vuorottelee kappaleita lisäävien jäsenten kesken, joten yhden jäsenen soittolista ei pidä muita odottamassa. Kun se on pois käytöstä, kappaleet soivat lisäysjärjestyksessä.",
+        "help_cmd_admin_loudness": "Kun asetus on käytössä, jokainen kappale soi suunnilleen yhtä kovaa, joten hiljainen ja kova kappale kuulostavat samalta. Kun se on pois käytöstä, jokainen kappale soi omalla voimakkuudellaan.",
+        "help_cmd_admin_leavecleanup": "Kun asetus on käytössä, äänikanavalta lähtevän jäsenen odottavat kappaleet poistuvat jonosta kahden minuutin päästä, ellei hän palaa sitä ennen.",
+        "help_cmd_admin_goodbye": "Kun asetus on käytössä, botti hyvästelee botin kanavalla jäsenen, joka lähtee palvelimelta. Se tarvitsee kanavan, jonka `/admin channel` asettaa.",
+        "help_cmd_admin_warnthreshold": "Asettaa, montako varoitusta jäsen voi saada, ennen kuin varoitusten seuraus koskee häntä. Oletus on 3.\nEsimerkki: `/admin warnthreshold count:5`",
+        "help_cmd_admin_warnaction": "Asettaa, mitä varoitusrajan täyttävälle jäsenelle tapahtuu: potkut, porttikielto tai aikalisä. Oletus on potkut. Aikalisä kestää sen ajan, jonka `/admin warntimeout` asettaa.",
+        "help_cmd_admin_warntimeout": "Asettaa minuutteina, kuinka kauan varoitusten seurauksena annettu aikalisä kestää. Oletus on 60 minuuttia, ja pisin aika on 28 päivää.\nEsimerkki: `/admin warntimeout minutes:1440` vuorokaudeksi",
+        "help_cmd_admin_status": "Näyttää kaikki botin asetukset tällä palvelimella, myös botin hallitsemat AutoMod-suodattimet. Näet ne vain sinä.",
+        "help_cmd_admin_automod_add": "Lisää sanoja tai fraaseja botin omaan AutoMod-sääntöön, joka estää jokaisen viestin, jossa jokin niistä on. Erota ne pilkuilla. Avainsanan alussa tai lopussa oleva * vastaa sanan loppuosaa, kuten spam*. Kirjainkoolla ei ole väliä. Sääntöön mahtuu 1000 avainsanaa, joista jokainen on enintään 60 merkkiä.\nEsimerkki: `/admin automod add keywords:spam*, free nitro`",
+        "help_cmd_admin_automod_remove": "Poistaa avainsanoja botin AutoMod-säännöstä. Kirjoita ne niin kuin `/admin automod list` ne näyttää, pilkuilla erotettuina.\nEsimerkki: `/admin automod remove keywords:spam*`",
+        "help_cmd_admin_automod_list": "Näyttää vain sinulle kaikki botin AutoMod-säännön avainsanat.",
+        "help_cmd_admin_automod_preset": "Ottaa käyttöön tai poistaa käytöstä Discordin oman sanalistan kiroilulle, seksuaaliselle sisällölle tai herjauksille. AutoMod estää sen jälkeen viestit, joissa niitä sanoja on.\nEsimerkki: `/admin automod preset category:Herjaukset enabled:True`",
+        "help_cmd_admin_automod_alert": "Valitsee kanavan, jolle AutoMod lähettää estämänsä viestit ja jolle jäsenten ilmoitukset ja AutoModin antamat varoitukset menevät. Jätä `channel` tyhjäksi, niin hälytykset loppuvat.",
+        "help_cmd_admin_automod_escalation": "Tilassa Lisää varoitus jäsen saa varoituksen, kun AutoMod estää hänen viestinsä, enintään kerran 10 sekunnissa, joten varoitusraja koskee häntäkin. Tilassa Ei muuta AutoMod vain estää viestin.",
+        "help_cmd_example_hello": "Tervehtii vain sinua. Se näyttää, miltä uuden ominaisuuden komento näyttää, ja uusi ominaisuus alkaa kopiona tiedostosta cogs/template.py.",
         "admin_channel_set": "Bottikanavaksi asetettiin {channel}.",
         "admin_channel_cleared": "Bottikanavan rajoitus poistettiin.",
         "admin_autorole_set": "Automaattiseksi rooliksi asetettiin {role}.",
