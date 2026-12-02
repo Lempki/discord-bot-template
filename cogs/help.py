@@ -1,5 +1,7 @@
-"""The /help command, a short guide to the bot's features, and /about.
+"""The /help command, a paged guide to the bot's features and commands, and /about.
 
+The guide opens on an overview of the features.
+Each feature then has its own page, where every command has its own header and explanation.
 A message that only mentions the bot gets a short reply with a button that opens the same guide.
 """
 
@@ -25,16 +27,31 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 # Discord's embed limits.
+TITLE_LIMIT = 256
+DESCRIPTION_LIMIT = 4096
+FIELD_NAME_LIMIT = 256
 FIELD_LIMIT = 1024
 FIELDS_PER_EMBED = 25
+FOOTER_LIMIT = 2048
 EMBED_LIMIT = 6000
-EMBEDS_PER_MESSAGE = 10
+
+# Discord's select menu limits.
+OPTIONS_PER_SELECT = 25
+OPTION_TEXT_LIMIT = 100
+PLACEHOLDER_LIMIT = 150
+
+# A field needs a name, so the fields that continue a long explanation get an invisible one.
+CONTINUED = "​"
 
 AnyCommand = app_commands.Command[commands.Cog, ..., object]
 
 # The guide shows the core features in this order, after the bot's own features.
-# The help cog itself has no section, because the guide is what /help shows.
+# The help cog itself has no page, because the guide is what /help shows.
 CORE_ORDER = ("media", "voice", "info", "moderation", "admin", "template")
+
+# The guide's controls stop working a little before Discord's 15 minutes.
+# An ephemeral message can only be edited through its interaction, whose token lasts 15 minutes.
+GUIDE_SECONDS = 14 * 60
 
 # The reply to a mention deletes itself after this long, so it does not stay in the chat.
 MENTION_REPLY_SECONDS = 60
@@ -44,11 +61,46 @@ MENTION_COOLDOWN_SECONDS = 30
 
 
 @dataclass(frozen=True)
-class Section:
-    """One cog's visible commands, already formatted as lines."""
+class Entry:
+    """One command of the guide, with its usage as the header and its explanation below."""
+
+    usage: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Feature:
+    """One cog's part of the guide: its title, its guide paragraph, and its visible commands."""
 
     title: str
-    lines: list[str]
+    guide: str
+    roots: list[str]
+    entries: list[Entry]
+
+
+@dataclass(frozen=True)
+class Page:
+    """One page of the guide, and the index of its feature, or None for the overview."""
+
+    embed: discord.Embed
+    feature: int | None
+
+
+def help_text_name(command: AnyCommand) -> str:
+    """Returns the Strings field that explains a command, such as help_cmd_music_seek."""
+    return "help_cmd_" + command.qualified_name.replace(" ", "_")
+
+
+def usage(command: AnyCommand) -> str:
+    """Shows how to type a command, with required options in <> and optional ones in []."""
+    parts = [f"/{command.qualified_name}"]
+    for parameter in command.parameters:
+        parts.append(
+            f"<{parameter.display_name}>"
+            if parameter.required
+            else f"[{parameter.display_name}]"
+        )
+    return " ".join(parts)
 
 
 def _required_permissions(command: AnyCommand) -> discord.Permissions | None:
@@ -82,8 +134,12 @@ def _is_guild_only(command: AnyCommand) -> bool:
     return False
 
 
-def _leaf_commands(cog: commands.Cog) -> list[AnyCommand]:
-    """Returns every runnable command of a cog, including subcommands of its groups."""
+def leaf_commands(cog: commands.Cog) -> list[AnyCommand]:
+    """Returns every runnable command of a cog, including subcommands of its groups.
+
+    The commands keep the order of the cog's code, except that shallower commands come first.
+    A feature's main commands, such as /play, so come before its groups, such as /music.
+    """
     leaves: list[AnyCommand] = []
     for command in cog.get_app_commands():
         if isinstance(command, app_commands.Group):
@@ -94,44 +150,92 @@ def _leaf_commands(cog: commands.Cog) -> list[AnyCommand]:
             )
         else:
             leaves.append(command)
-    return sorted(leaves, key=lambda c: c.qualified_name)
+    return sorted(leaves, key=lambda c: len(c.qualified_name.split()))
 
 
-def build_embeds(
-    sections: list[Section], title: str, footer: str
-) -> list[discord.Embed]:
-    """Packs sections into embeds that respect every Discord embed limit.
+def split_text(text: str, limit: int) -> list[str]:
+    """Splits a text into pieces within a limit, at line breaks, then at spaces, losing nothing."""
+    pieces: list[str] = []
+    current = ""
+    for line in text.split("\n"):
+        while len(line) > limit:
+            cut = line.rfind(" ", 0, limit)
+            if cut <= 0:
+                cut = limit
+            if current:
+                pieces.append(current)
+                current = ""
+            pieces.append(line[:cut])
+            line = line[cut:].lstrip(" ")
+        candidate = f"{current}\n{line}" if current else line
+        if len(candidate) > limit:
+            pieces.append(current)
+            candidate = line
+        current = candidate
+    if current:
+        pieces.append(current)
+    return pieces
 
-    A section longer than one field continues in the next field under the same title.
+
+def _fields(entry: Entry) -> list[tuple[str, str]]:
+    """Returns the fields of one command, in which a long explanation continues."""
+    pieces = split_text(entry.text, FIELD_LIMIT) or [CONTINUED]
+    name = entry.usage[:FIELD_NAME_LIMIT]
+    return [(name if i == 0 else CONTINUED, piece) for i, piece in enumerate(pieces)]
+
+
+def _embed(title: str, description: str = "") -> discord.Embed:
+    return discord.Embed(
+        colour=discord.Colour.blurple(),
+        title=title[:TITLE_LIMIT] or None,
+        description=description or None,
+    )
+
+
+def build_pages(
+    title: str, introduction: str, features: list[Feature], footer_room: int
+) -> list[Page]:
+    """Lays the guide out as an overview page followed by the pages of each feature.
+
+    A feature whose commands do not fit one embed continues on the next page.
+    Each page leaves footer_room characters for the footer that names the page.
+
+    Args:
+        title: The overview page's title.
+        introduction: The text above the list of features on the overview.
+        features: The features the member can use, in the guide's order.
+        footer_room: The length of the longest footer any page gets.
+
+    Returns:
+        The pages, with the overview first.
     """
-    embeds: list[discord.Embed] = []
-    embed: discord.Embed | None = None
-    for section in sections:
-        chunks: list[str] = []
-        current = ""
-        for line in section.lines:
-            line = line[:FIELD_LIMIT]
-            candidate = f"{current}\n{line}" if current else line
-            if len(candidate) > FIELD_LIMIT:
-                chunks.append(current)
-                candidate = line
-            current = candidate
-        chunks.append(current)
-        for chunk in chunks:
-            size = len(section.title) + len(chunk)
-            if (
-                embed is None
-                or len(embed.fields) >= FIELDS_PER_EMBED
-                or len(embed) + size > EMBED_LIMIT
-            ):
-                embed = discord.Embed(
-                    colour=discord.Colour.blurple(), title=title or None
-                )
-                if footer:
-                    embed.set_footer(text=footer)
-                embeds.append(embed)
-            embed.add_field(name=section.title, value=chunk, inline=False)
-    return embeds[:EMBEDS_PER_MESSAGE]
+    budget = EMBED_LIMIT - footer_room
+    lines = [
+        f"**{feature.title}** {' '.join(f'`{root}`' for root in feature.roots)}"
+        for feature in features
+    ]
+    overview = "\n\n".join(part for part in (introduction, "\n".join(lines)) if part)
+    room = min(DESCRIPTION_LIMIT, budget - len(title[:TITLE_LIMIT]))
+    pages = [Page(_embed(title, overview[:room]), None)]
+    for index, feature in enumerate(features):
+        embed = _embed(feature.title, feature.guide[:DESCRIPTION_LIMIT])
+        pages.append(Page(embed, index))
+        for entry in feature.entries:
+            fields = _fields(entry)
+            size = sum(len(name) + len(value) for name, value in fields)
+            is_full = len(embed.fields) + len(fields) > FIELDS_PER_EMBED
+            if (is_full or len(embed) + size > budget) and embed.fields:
+                embed = _embed(feature.title)
+                pages.append(Page(embed, index))
+            for name, value in fields:
+                embed.add_field(name=name, value=value, inline=False)
+    return pages
+
+
+def _footer(s: Strings, page: int, pages: int) -> str:
+    """Names the page, followed by the line about /about."""
+    lines = [s.help_page.format(page=page, pages=pages), s.help_footer]
+    return "\n".join(line for line in lines if line)[:FOOTER_LIMIT]
 
 
 def _feature_order(cog: commands.Cog) -> tuple[int, str]:
@@ -149,51 +253,68 @@ class HelpCog(commands.Cog, name="Help"):
         # When each member last got a reply to a mention.
         self._mentioned: dict[int, float] = {}
 
-    async def _sections(self, interaction: discord.Interaction) -> list[Section]:
-        s = self.bot.strings_for(interaction, private=True)
+    def _visible(
+        self, interaction: discord.Interaction, cog: commands.Cog
+    ) -> list[AnyCommand]:
+        """Returns the commands of a cog that the member may use where they asked."""
         in_guild = interaction.guild is not None
-        sections: list[Section] = []
+        visible: list[AnyCommand] = []
+        for command in leaf_commands(cog):
+            required = _required_permissions(command)
+            if (
+                in_guild
+                and required is not None
+                and not required <= interaction.permissions
+            ):
+                continue
+            if not in_guild and _is_guild_only(command):
+                continue
+            visible.append(command)
+        return visible
+
+    async def _entry(
+        self, interaction: discord.Interaction, command: AnyCommand
+    ) -> Entry:
+        """Explains one command, followed by its options as the command itself describes them."""
+        s = self.bot.strings_for(interaction, private=True)
+        explanation: str = getattr(s, help_text_name(command), "")
+        if not explanation:
+            # A command without an explanation shows its description, so it never goes missing.
+            explanation = await _translate(interaction, command.description)
+        lines = [explanation]
+        for parameter in command.parameters:
+            description = await _translate(interaction, parameter.description)
+            line = f"• `{parameter.display_name}` {description}"
+            if parameter.choices:
+                names = [
+                    await _translate(interaction, choice.name)
+                    for choice in parameter.choices
+                ]
+                line += f" ({', '.join(names)})"
+            lines.append(line)
+        return Entry(usage(command), "\n".join(lines))
+
+    async def _features(self, interaction: discord.Interaction) -> list[Feature]:
+        s = self.bot.strings_for(interaction, private=True)
+        features: list[Feature] = []
         for cog in sorted(self.bot.cogs.values(), key=_feature_order):
             if cog is self:
                 # /help would explain itself, and the footer names /about instead.
                 continue
-            visible: list[AnyCommand] = []
-            for command in _leaf_commands(cog):
-                required = _required_permissions(command)
-                if (
-                    in_guild
-                    and required is not None
-                    and not required <= interaction.permissions
-                ):
-                    continue
-                if not in_guild and _is_guild_only(command):
-                    continue
-                visible.append(command)
+            visible = self._visible(interaction, cog)
             if not visible:
                 # A feature that the member cannot use, such as moderation, stays out.
                 continue
             name = cog.qualified_name.lower()
+            title: str = getattr(s, f"section_{name}", "") or cog.qualified_name
             guide: str = getattr(s, f"guide_{name}", "")
-            if guide:
-                # A group such as /music counts once, so the line stays short.
-                roots = list(
-                    dict.fromkeys(c.qualified_name.split()[0] for c in visible)
-                )
-                commands_line = s.help_commands.format(
-                    commands=", ".join(f"`/{root}`" for root in roots)
-                )
-                lines = [guide, commands_line] if commands_line else [guide]
-            else:
-                # A feature without a guide text lists its commands, so it never goes missing.
-                lines = []
-                for command in visible:
-                    description = await interaction.translate(command.description)
-                    lines.append(
-                        f"`/{command.qualified_name}` {description or command.description}"
-                    )
-            title = getattr(s, f"section_{name}", "")
-            sections.append(Section(title or cog.qualified_name, lines))
-        return sections
+            # A group such as /music counts once, so the overview stays short.
+            roots = list(
+                dict.fromkeys(f"/{c.qualified_name.split()[0]}" for c in visible)
+            )
+            entries = [await self._entry(interaction, command) for command in visible]
+            features.append(Feature(title, guide, roots, entries))
+        return features
 
     async def _introduction(self, interaction: discord.Interaction) -> str:
         """Says what the bot is for, and where its commands work when a server limits them."""
@@ -216,16 +337,20 @@ class HelpCog(commands.Cog, name="Help"):
         await self.send_guide(interaction)
 
     async def send_guide(self, interaction: discord.Interaction) -> None:
-        """Shows the guide privately, for /help and the button under a reply to a mention."""
+        """Shows the guide's overview privately, for /help and the mention reply's button."""
         s = self.bot.strings_for(interaction, private=True)
-        sections = await self._sections(interaction)
-        if not sections:
+        features = await self._features(interaction)
+        if not features:
             await respond(interaction, s.help_empty, ephemeral=True)
             return
-        embeds = build_embeds(sections, s.help_title, s.help_footer)
-        if introduction := await self._introduction(interaction):
-            embeds[0].description = introduction
-        await interaction.response.send_message(embeds=embeds, ephemeral=True)
+        introduction = await self._introduction(interaction)
+        footer_room = len(_footer(s, 999, 999))
+        pages = build_pages(s.help_title, introduction, features, footer_room)
+        view = GuideView(s, pages, features, owner_id=interaction.user.id)
+        await interaction.response.send_message(
+            embed=view.current(), view=view, ephemeral=True
+        )
+        view.opened_by = interaction
 
     @app_commands.command(name="about")
     async def about(self, interaction: discord.Interaction) -> None:
@@ -320,6 +445,119 @@ class HelpCog(commands.Cog, name="Help"):
         log.info(f"{self.qualified_name} cog loaded.")
 
 
+async def _translate(interaction: discord.Interaction, text: str) -> str:
+    """Returns a command text in the member's language, or as written without a translation."""
+    return await interaction.translate(text) or text
+
+
+class FeatureSelect(discord.ui.Select["GuideView"]):
+    """The menu that jumps to the overview or to the first page of a feature."""
+
+    def __init__(self, s: Strings, pages: list[Page], features: list[Feature]) -> None:
+        options = [
+            discord.SelectOption(label=s.help_overview[:OPTION_TEXT_LIMIT], value="0")
+        ]
+        for index, feature in enumerate(features[: OPTIONS_PER_SELECT - 1]):
+            first = next(i for i, page in enumerate(pages) if page.feature == index)
+            options.append(
+                discord.SelectOption(
+                    label=feature.title[:OPTION_TEXT_LIMIT],
+                    value=str(first),
+                    description=" ".join(feature.roots)[:OPTION_TEXT_LIMIT] or None,
+                )
+            )
+        super().__init__(
+            placeholder=s.help_select[:PLACEHOLDER_LIMIT] or None,
+            options=options,
+            row=0,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        """Turns to the chosen page."""
+        if self.view is not None:
+            await self.view.turn_to(interaction, int(self.values[0]))
+
+
+class GuideView(discord.ui.View):
+    """The guide's pages, with a menu of features and buttons to the previous and next page.
+
+    Only the member who opened the guide can turn its pages.
+    The controls are disabled when the view times out.
+    """
+
+    def __init__(
+        self,
+        s: Strings,
+        pages: list[Page],
+        features: list[Feature],
+        *,
+        owner_id: int,
+    ) -> None:
+        super().__init__(timeout=GUIDE_SECONDS)
+        self.pages = pages
+        self.owner_id = owner_id
+        self.page = 0
+        # The interaction that sent the guide, which is the only way to edit an ephemeral message.
+        self.opened_by: discord.Interaction | None = None
+        for number, page in enumerate(pages, start=1):
+            page.embed.set_footer(text=_footer(s, number, len(pages)) or None)
+        self.select = FeatureSelect(s, pages, features)
+        self.add_item(self.select)
+        self._refresh()
+
+    def current(self) -> discord.Embed:
+        """Returns the embed of the page that shows now."""
+        return self.pages[self.page].embed
+
+    def _first_page(self, feature: int | None) -> int:
+        """Returns the page that a feature starts on, which is 0 for the overview."""
+        if feature is None:
+            return 0
+        return next(i for i, page in enumerate(self.pages) if page.feature == feature)
+
+    def _refresh(self) -> None:
+        """Marks the current feature in the menu and disables the buttons at either end."""
+        selected = str(self._first_page(self.pages[self.page].feature))
+        for option in self.select.options:
+            option.default = option.value == selected
+        self.previous.disabled = self.page == 0
+        self.next.disabled = self.page == len(self.pages) - 1
+
+    async def turn_to(self, interaction: discord.Interaction, page: int) -> None:
+        """Shows another page in place of the current one."""
+        self.page = max(0, min(page, len(self.pages) - 1))
+        self._refresh()
+        await interaction.response.edit_message(embed=self.current(), view=self)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        """Lets only the member who opened the guide turn its pages."""
+        return interaction.user.id == self.owner_id
+
+    @discord.ui.button(emoji="◀️", style=discord.ButtonStyle.secondary, row=1)
+    async def previous(
+        self, interaction: discord.Interaction, _: discord.ui.Button[GuideView]
+    ) -> None:
+        """Turns to the previous page."""
+        await self.turn_to(interaction, self.page - 1)
+
+    @discord.ui.button(emoji="▶️", style=discord.ButtonStyle.secondary, row=1)
+    async def next(
+        self, interaction: discord.Interaction, _: discord.ui.Button[GuideView]
+    ) -> None:
+        """Turns to the next page."""
+        await self.turn_to(interaction, self.page + 1)
+
+    async def on_timeout(self) -> None:
+        """Disables the controls, so a guide that no longer answers does not look usable."""
+        self.select.disabled = True
+        self.previous.disabled = True
+        self.next.disabled = True
+        if self.opened_by is None:
+            return
+        with contextlib.suppress(discord.HTTPException):
+            await self.opened_by.edit_original_response(view=self)
+
+
 class GuideButton(discord.ui.View):
     """The button under a reply to a mention, which opens the guide for whoever presses it."""
 
@@ -332,7 +570,7 @@ class GuideButton(discord.ui.View):
     async def show(
         self, interaction: discord.Interaction, _: discord.ui.Button[GuideButton]
     ) -> None:
-        """Shows the guide privately, in the presser's own language."""
+        """Shows the guide's overview privately, in the presser's own language."""
         await self.cog.send_guide(interaction)
 
 

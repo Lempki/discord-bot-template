@@ -14,7 +14,7 @@ This is a clean and modular Python Discord bot template built with [discord.py](
 * A `Strings` dataclass defines all user-facing messages as named format strings, in English and Finnish. Replies follow each user's Discord language, and `LOCALE` picks the fallback language. The default, `LOCALE=silent`, mutes public replies to commands but still sends private ones such as `/help` and admin replies. The music panel, the welcome, and the goodbye post under every setting, because someone turned them on.
 * The `events` cog gives new members the role set with `/admin autorole`, and welcomes them in the bot channel set with `/admin channel`. With `/admin goodbye`, it also says goodbye there when a member leaves, but not when a member was banned.
 * Moderation builds on Discord's own AutoMod. `/admin automod` manages keyword and preset rules, and blocked messages can count as warnings.
-* The `/help` command is a short guide to the bot, in a reply that only you see. It says what the bot is for, and explains each loaded feature that you may use, with its commands and a tip or two. Members see only the features they can use, so only admins see how to set the bot up. The guide reflects whichever cogs are active at runtime, and a feature without a guide text lists its commands instead. A message that only mentions the bot, such as `@Bot`, gets a short reply with a button that opens the same guide for whoever presses it. The reply deletes itself after a minute, and a mention with other words gets no answer. `/about` is named at the bottom of the guide.
+* The `/help` command is a paged guide to the bot, in a reply that only you see. Its first page says what the bot is for and lists each loaded feature that you may use. Each feature then has its own page, where every command has its own header with its options, a full explanation, and often an example. A menu jumps to a feature, arrows turn the pages, and only the member who opened the guide can use them. Members see only the commands they can use, so only admins see how to set the bot up. A feature too long for one page continues on the next, and a command without an explanation shows its description instead. A message that only mentions the bot, such as `@Bot`, gets a short reply with a button that opens the same guide for whoever presses it. The reply deletes itself after a minute, and a mention with other words gets no answer. `/about` is named at the bottom of the guide.
 * The `/about` command shows the bot's version, how long it has been online, its response time, how many servers and users have installed it, and a link to its source code. It shows `Servers` only when `INSTALL_TO` includes `servers`, and `Users` only when it includes `users`, so a bot that installs to both shows both. Discord updates the user count now and then, so it may lag behind a new install. The bot's status reads "/help shows what I can do", or "🎵 Playing music" while music plays in any server, in the bot's own language. A bot made from the template gives itself a status of its own with `status_idle` in its `localization.py`.
 * Dependencies are managed with [uv](https://docs.astral.sh/uv/) and pinned in `uv.lock`, so every machine and container installs the same versions.
 * Setup scripts for Windows and Unix are included. Running `setup.bat` or `setup.sh` installs the dependencies and creates the initial `.env` file in a single step.
@@ -81,7 +81,7 @@ Commands are grouped by feature, so each name says what it acts on, and Discord'
 | `/warnings list`, `remove`, `clear` | Shows and removes the warnings of members. |
 | `/admin …` | Sets the bot up for the server, including AutoMod under `/admin automod`. |
 | `/info server`, `member`, `avatar` | Shows the server's age, size, and boosts, a member's join date and roles, or an avatar in full size, only to you. |
-| `/help`, `/about` | Shows a short guide to the bot, and its version and response time. |
+| `/help`, `/about` | Shows a paged guide that explains every command, and the bot's version and response time. |
 | `/example hello` | The template cog's example command, the starting point for new features. |
 
 ## Prerequisites
@@ -397,7 +397,7 @@ discord-bot-template/
 ├── config.py               # Reads settings and api-* service URLs from the environment.
 ├── localization.py         # This bot's own messages and translations, layered on the core ones.
 ├── cogs/
-│   ├── help.py             # /help, a short guide to the bot's features, and /about.
+│   ├── help.py             # /help, a paged guide to the bot's features and commands, and /about.
 │   ├── template.py         # Template cog. Use this as a starting point for new features.
 │   ├── voice.py            # /voice join, leave, and stop. The bot leaves on its own when alone or idle.
 │   ├── media.py            # /play, /music, and /queue, with a per-server queue and the now-playing panel.
@@ -446,7 +446,7 @@ discord-bot-template/
 
 1. Copy `cogs/template.py` to a new file such as `cogs/my_feature.py`.
 2. Rename the class, the cog's name, and the command group, such as `/example`, so the copy does not clash with the template cog.
-3. Implement your commands or event listeners. Add every message to `Strings` in `localization.py` with text in every language, and a `guide_<cog>` text that `/help` shows.
+3. Implement your commands or event listeners. Add every message to `Strings` in `localization.py` with text in every language, a `guide_<cog>` text that introduces the feature on its `/help` page, and a `help_cmd_<command>` text that explains each command there, such as `help_cmd_music_seek`.
 4. Add each command and option description, exactly as written in English, to `BOT_COMMAND_TEXT` in `localization.py`, with its translation in every other language.
 5. Add the module name to the `COGS_TO_LOAD` variable in your `.env` file.
 6. Run `uv run pytest`, which fails while a language misses a message or a translation.
