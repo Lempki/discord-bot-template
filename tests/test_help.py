@@ -15,17 +15,16 @@ import cogs
 from bot import BotApp
 from cogs.admin import AdminCog
 from cogs.help import (
-    CONTINUED,
+    DESCRIPTION_LIMIT,
     EMBED_LIMIT,
-    FIELD_LIMIT,
-    FIELD_NAME_LIMIT,
-    FIELDS_PER_EMBED,
     MENTION_REPLY_SECONDS,
+    PAGE_TARGET,
     Entry,
     Feature,
     GuideButton,
     GuideView,
     HelpCog,
+    Page,
     build_pages,
     help_text_name,
     split_text,
@@ -43,12 +42,16 @@ EN = LOCALES["en"]
 def test_a_long_text_splits_without_losing_words() -> None:
     text = "\n".join(["short line", "word " * 300, "x" * 2500, "end"])
 
-    pieces = split_text(text, FIELD_LIMIT)
+    pieces = split_text(text, 1024)
 
-    assert all(len(piece) <= FIELD_LIMIT for piece in pieces)
+    assert all(len(piece) <= 1024 for piece in pieces)
     assert "".join(pieces).replace(" ", "").replace("\n", "") == text.replace(
         " ", ""
     ).replace("\n", "")
+
+
+def _descriptions(pages: list[Page]) -> list[str]:
+    return [page.embed.description or "" for page in pages[1:]]
 
 
 def test_pages_respect_every_discord_limit() -> None:
@@ -66,28 +69,67 @@ def test_pages_respect_every_discord_limit() -> None:
     pages = build_pages("Guide", "Intro.", features, footer_room)
 
     for page in pages:
-        embed = page.embed
-        assert len(embed.fields) <= FIELDS_PER_EMBED
-        assert len(embed) + footer_room <= EMBED_LIMIT
-        assert all(len(field.value or "") <= FIELD_LIMIT for field in embed.fields)
-        assert all(len(field.name or "") <= FIELD_NAME_LIMIT for field in embed.fields)
+        assert len(page.embed.description or "") <= DESCRIPTION_LIMIT
+        assert len(page.embed) + footer_room <= EMBED_LIMIT
+        assert not page.embed.fields
     # Every command of every feature has its own header on some page.
-    headers = [field.name for page in pages for field in page.embed.fields]
-    assert len([h for h in headers if h != CONTINUED]) == 90
+    text = "\n".join(_descriptions(pages))
+    assert all(
+        f"**/f{n} cmd{i} <option>**" in text for n in range(3) for i in range(30)
+    )
     # A feature too long for one page continues on the next, under the same title.
     assert [page.feature for page in pages].count(0) > 1
     assert pages[0].feature is None
 
 
-def test_an_explanation_longer_than_a_field_continues_below_its_header() -> None:
-    feature = Feature("F", "", ["/f"], [Entry("/f long", "Sentence. " * 250)])
+def test_a_page_breaks_between_commands_once_it_is_long_enough() -> None:
+    entries = [Entry(f"/f cmd{i}", "Explained. " * 40) for i in range(7)]
+    feature = Feature("F", "A guide.", ["/f"], entries)
+
+    pages = build_pages("Guide", "", [feature], 0)
+
+    descriptions = _descriptions(pages)
+    assert len(descriptions) > 1
+    assert descriptions[0].startswith("A guide.")
+    for description in descriptions:
+        assert len(description) <= PAGE_TARGET
+        # Each page starts with a command's header, and no explanation is split.
+        assert description.count("**/f cmd") == description.count("Explained. " * 40)
+    assert all(d.split("\n")[0].startswith("**/f cmd") for d in descriptions[1:])
+
+
+def test_a_command_longer_than_the_target_gets_a_page_of_its_own() -> None:
+    short = Entry("/f short", "Short.")
+    long = Entry("/f long", "Sentence. " * 300)
+    feature = Feature("F", "", ["/f"], [short, long, short])
+
+    pages = build_pages("Guide", "", [feature], 0)
+
+    assert _descriptions(pages) == [
+        "**/f short**\nShort.",
+        "**/f long**\n" + "Sentence. " * 300,
+        "**/f short**\nShort.",
+    ]
+
+
+def test_a_command_longer_than_a_page_continues_on_the_next() -> None:
+    feature = Feature("F", "", ["/f"], [Entry("/f long", "Sentence.\n" * 600)])
+
+    pages = build_pages("Guide", "", [feature], 0)
+
+    descriptions = _descriptions(pages)
+    assert len(descriptions) == 2
+    assert descriptions[0].startswith("**/f long**\n")
+    assert all(len(d) <= DESCRIPTION_LIMIT for d in descriptions)
+    assert "\n".join(descriptions).count("Sentence.") == 600
+
+
+def test_a_usage_shows_as_written_in_bold() -> None:
+    feature = Feature("F", "", ["/f"], [Entry("/f set <a_b> [c*d]", "Sets.")])
 
     (_, page) = build_pages("Guide", "", [feature], 0)
 
-    names = [field.name for field in page.embed.fields]
-    assert names[0] == "/f long"
-    assert names[1:] == [CONTINUED] * (len(names) - 1)
-    assert len(names) > 1
+    assert page.embed.description == "**/f set <a\\_b> [c\\*d]**\nSets."
 
 
 async def _features(
@@ -206,6 +248,7 @@ async def test_the_guide_opens_privately_on_its_overview(bot: BotApp) -> None:
     ]
     assert view.previous.disabled is True
     assert view.next.disabled is False
+    assert (view.previous.label, view.next.label) == (EN.help_previous, EN.help_next)
     assert view.opened_by is interaction
 
 
