@@ -1,0 +1,19 @@
+# Opens a pull request every week when this repository's core files differ from discord-bot-template.
+# The job skips itself in the template.
+
+name: Template sync
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    uses: Lempki/dev-standards/.github/workflows/template-sync.yml@v0.9.0
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    with:
+      template: Lempki/discord-bot-template
