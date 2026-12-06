@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/Lempki/dev-standards
-    rev: v0.9.0
+    rev: v0.9.1
     hooks:
       - id: sync-files
       - id: check-prose
