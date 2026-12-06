@@ -45,7 +45,7 @@ The **Requires OAuth2 Code Grant** toggle in the Bot page is not applicable to s
 | Manage Server | Managing AutoMod rules and receiving AutoMod executions. |
 
 None of the core cogs send files. A bot's README names **Attach Files** and any other permission that its own features add.
-Discord's role settings call Moderate Members **Timeout Members**.
+Discord's role settings call Moderate Members **Timeout Members**, and Kick Members **Kick, Approve, and Reject Members**.
 
 ## Installing to user accounts
 
