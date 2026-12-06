@@ -1300,7 +1300,9 @@ class MediaCog(commands.Cog, name="Media"):
             return
         action = "left_one" if removed == 1 else "left"
         player.note(action, member.display_name, count=removed)
-        log.info(f"Removed {removed} waiting song(s) of {member}, who left voice.")
+        log.info(
+            f"Removed {removed} waiting song(s) of member {member.id}, who left voice."
+        )
         await self.refresh_panel(member.guild)
 
     async def takes_turns(self, guild_id: int) -> bool:
@@ -1461,7 +1463,7 @@ class MediaCog(commands.Cog, name="Media"):
                     )
             else:
                 player.enqueue(tracks[:1], first=True)
-        log.info(f"Queued {len(tracks)} track(s) from {member} in {guild}.")
+        log.info(f"Queued {len(tracks)} song(s) from member {member.id} in {guild}.")
 
         values: dict[str, Any] = {
             "user": member.display_name,
@@ -2550,7 +2552,10 @@ class MediaCog(commands.Cog, name="Media"):
                 f"{channel.guild} does not let the bot set voice channel statuses."
             )
         except discord.HTTPException as error:
-            log.warning(f"Could not set the status of {channel}: {error}")
+            log.warning(
+                f"Could not set the status of channel {channel.id}"
+                f" in {channel.guild}: {error}"
+            )
 
 
 class PanelView(discord.ui.View):

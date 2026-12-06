@@ -267,7 +267,10 @@ class ModerationCog(commands.Cog, name="Moderation"):
             user=member.display_name,
             count=count,
         )
-        log.info(f"{interaction.user} cleared {count} warning(s) for {member}.")
+        log.info(
+            f"Moderator {interaction.user.id} cleared {count} warning(s)"
+            f" of member {member.id}."
+        )
 
     @app_commands.command(name="kick")
     @app_commands.guild_only()
@@ -301,7 +304,7 @@ class ModerationCog(commands.Cog, name="Moderation"):
         await respond(
             interaction, s.kick_success, ephemeral=True, user=member.display_name
         )
-        log.info(f"{interaction.user} kicked {member}: {reason}")
+        log.info(f"Moderator {interaction.user.id} kicked member {member.id}.")
 
     @app_commands.command(name="ban")
     @app_commands.guild_only()
@@ -335,7 +338,7 @@ class ModerationCog(commands.Cog, name="Moderation"):
         await respond(
             interaction, s.ban_success, ephemeral=True, user=member.display_name
         )
-        log.info(f"{interaction.user} banned {member}: {reason}")
+        log.info(f"Moderator {interaction.user.id} banned member {member.id}.")
 
     @commands.Cog.listener()
     async def on_automod_action(self, execution: discord.AutoModAction) -> None:
@@ -453,7 +456,8 @@ class ModerationCog(commands.Cog, name="Moderation"):
             until=discord.utils.format_dt(until, "f"),
         )
         log.info(
-            f"{interaction.user} timed {member} out for {length.value} min: {reason}"
+            f"Moderator {interaction.user.id} timed member {member.id} out"
+            f" for {length.value} min."
         )
 
     @app_commands.command(name="untimeout")
@@ -487,7 +491,9 @@ class ModerationCog(commands.Cog, name="Moderation"):
         await respond(
             interaction, s.untimeout_success, ephemeral=True, user=member.display_name
         )
-        log.info(f"{interaction.user} lifted the timeout of {member}.")
+        log.info(
+            f"Moderator {interaction.user.id} lifted the timeout of member {member.id}."
+        )
 
     @app_commands.command(name="purge")
     @app_commands.guild_only()
@@ -539,7 +545,10 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         template = s.purge_done_one if len(deleted) == 1 else s.purge_done
         await respond(interaction, template, ephemeral=True, count=len(deleted))
-        log.info(f"{interaction.user} purged {len(deleted)} message(s) in {channel}.")
+        log.info(
+            f"Moderator {interaction.user.id} purged {len(deleted)} message(s)"
+            f" in channel {channel.id}."
+        )
 
     async def warn_from_menu(
         self, interaction: discord.Interaction, member: discord.Member

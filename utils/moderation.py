@@ -55,7 +55,7 @@ async def issue_warning(
     count = await database.count_warnings(guild.id, member.id)
     settings = await database.get_settings(guild.id)
     threshold = settings.warn_threshold
-    log.info(f"{member} was warned ({count}/{threshold}): {reason}")
+    log.info(f"Member {member.id} was warned ({count}/{threshold}).")
     if count < threshold:
         return WarningOutcome(count=count, threshold=threshold)
 
@@ -71,7 +71,7 @@ async def issue_warning(
             action = "kick"
             await member.kick(reason=audit_reason)
     except discord.HTTPException as error:
-        log.warning(f"Could not apply {action} to {member}: {error}")
+        log.warning(f"Could not apply {action} to member {member.id}: {error}")
         return WarningOutcome(count, threshold, action, minutes, error)
-    log.info(f"Applied {action} to {member} at the warning threshold.")
+    log.info(f"Applied {action} to member {member.id} at the warning threshold.")
     return WarningOutcome(count, threshold, action, minutes)

@@ -55,7 +55,7 @@ class EventsCog(commands.Cog, name="Events"):
         if role is not None:
             try:
                 await member.add_roles(role)
-                log.info(f"Assigned role '{role.name}' to {member}.")
+                log.info(f"Assigned role '{role.name}' to member {member.id}.")
             except discord.Forbidden:
                 log.warning(
                     f"Missing permission to assign role '{role.name}' in {member.guild}."
@@ -71,7 +71,7 @@ class EventsCog(commands.Cog, name="Events"):
             msg := strings.member_join_welcome.format(member=member.mention)
         ):
             await channel.send(msg)
-            log.info(f"Welcomed {member} in #{channel.name}.")
+            log.info(f"Welcomed member {member.id} in channel {channel.id}.")
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
@@ -88,7 +88,7 @@ class EventsCog(commands.Cog, name="Events"):
         if msg := strings.member_leave_goodbye.format(member=name):
             # The member has left, so their name is plain text that pings nobody.
             await channel.send(msg, allowed_mentions=discord.AllowedMentions.none())
-            log.info(f"Said goodbye to {member} in #{channel.name}.")
+            log.info(f"Said goodbye to member {member.id} in channel {channel.id}.")
 
     async def cog_load(self) -> None:
         """Logs that the cog is ready."""
