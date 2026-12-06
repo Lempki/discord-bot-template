@@ -209,11 +209,14 @@ class CoreStrings:
     # A guide_<cog> field explains that feature, and a cog without one lists its commands.
     # help_bot_channel uses {channel}, and help_page uses {page} and {pages}.
     # help_overview names the overview in the guide's menu, and help_select is the menu's placeholder.
+    # help_previous and help_next label the buttons that turn the pages.
     help_title: str = ""
     help_intro: str = ""
     help_page: str = ""
     help_overview: str = ""
     help_select: str = ""
+    help_previous: str = ""
+    help_next: str = ""
     help_bot_channel: str = ""
     guide_media: str = ""
     guide_voice: str = ""
@@ -551,7 +554,7 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "help_footer": "/about shows the bot's version, how long it has been online, and its response time.",
         "mention_reply": "Here is what I can do. The guide opens only for you.",
         "mention_button": "Show the guide",
-        "help_intro": "Each feature has its own page, where every command is explained with its options. Pick a feature from the menu, or turn the pages with the arrows.",
+        "help_intro": "Each feature has its own page, where every command is explained with its options. Pick a feature from the menu, or turn the pages with the buttons below it.",
         "help_bot_channel": "In this server, the music and voice commands work only in {channel}.",
         "guide_media": "The bot plays music from YouTube, SoundCloud, and Spotify in your voice channel. Each song shows on a panel whose buttons pause, skip, go back, repeat, show the queue and the lyrics, and send the song to you. When the server has a DJ role, some controls belong to DJs while others listen, and skips go by vote.",
         "guide_voice": "The bot joins your voice channel when a feature needs it. It leaves on its own when everyone else has left, or when nothing has played for 10 minutes.",
@@ -588,6 +591,8 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "help_page": "Page {page} of {pages}",
         "help_overview": "Overview",
         "help_select": "Jump to a feature",
+        "help_previous": "Previous page",
+        "help_next": "Next page",
         "help_cmd_play": "Join a voice channel first. Paste a link to a song, a playlist, or an album, or type words to search for, and Discord suggests matches while you type. Spotify songs, albums, and public playlists work, and a playlist adds at most its first 100 songs. A song goes to the end of the queue unless `when` says Next or Now. Now interrupts the playing song, which needs the DJ role while others listen, when the server has one. When the queue takes turns, each member's songs play in rotation with the others'.\nExample: `/play query:never gonna give you up when:Next`",
         "help_cmd_music_stop": "Stops the music and clears the whole queue. When the server has a DJ role, only DJs can do this while others listen.",
         "help_cmd_music_pause": "Pauses the playing song, and the same command resumes it. The panel's pause button does the same.",
@@ -878,7 +883,7 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "help_footer": "/about näyttää botin version, kuinka kauan se on ollut päällä ja sen vasteajan.",
         "mention_reply": "Tässä, mitä osaan. Ohje aukeaa vain sinulle.",
         "mention_button": "Näytä ohje",
-        "help_intro": "Jokaisella ominaisuudella on oma sivunsa, jolla jokainen komento vaihtoehtoineen on selitetty. Valitse ominaisuus valikosta tai selaa sivuja nuolilla.",
+        "help_intro": "Jokaisella ominaisuudella on oma sivunsa, jolla jokainen komento vaihtoehtoineen on selitetty. Valitse ominaisuus valikosta tai selaa sivuja sen alla olevilla painikkeilla.",
         "help_bot_channel": "Tällä palvelimella musiikki- ja äänikomennot toimivat vain kanavalla {channel}.",
         "guide_media": "Botti soittaa musiikkia YouTubesta, SoundCloudista ja Spotifysta äänikanavallasi. Jokainen kappale näkyy paneelissa, jonka painikkeilla voi tauottaa, ohittaa, palata, toistaa, näyttää jonon ja sanat sekä lähettää kappaleen itselleen. Jos palvelimella on DJ-rooli, osa säätimistä kuuluu DJ:lle muiden kuunnellessa, ja ohitukset äänestetään.",
         "guide_voice": "Botti liittyy äänikanavallesi, kun jokin ominaisuus tarvitsee sitä. Se poistuu itse, kun muut ovat lähteneet tai mitään ei ole soinut 10 minuuttiin.",
@@ -915,6 +920,8 @@ CORE_TEXT: dict[str, dict[str, str]] = {
         "help_page": "Sivu {page}/{pages}",
         "help_overview": "Yleiskatsaus",
         "help_select": "Siirry ominaisuuteen",
+        "help_previous": "Edellinen sivu",
+        "help_next": "Seuraava sivu",
         "help_cmd_play": "Liity ensin äänikanavalle. Liitä kappaleen, soittolistan tai albumin linkki tai kirjoita hakusanoja, niin Discord ehdottaa osumia kirjoittaessasi. Spotifyn kappaleet, albumit ja julkiset soittolistat toimivat, ja soittolistasta lisätään enintään sen 100 ensimmäistä kappaletta. Kappale menee jonon loppuun, ellei `when`-kohdassa ole Seuraavaksi tai Heti. Heti keskeyttää soivan kappaleen, ja muiden kuunnellessa se vaatii DJ-roolin, jos palvelimella on sellainen. Kun jono vuorottelee, kunkin jäsenen kappaleet soivat vuorotellen muiden kanssa.\nEsimerkki: `/play query:never gonna give you up when:Seuraavaksi`",
         "help_cmd_music_stop": "Pysäyttää musiikin ja tyhjentää koko jonon. Jos palvelimella on DJ-rooli, vain DJ:t voivat tehdä tämän muiden kuunnellessa.",
         "help_cmd_music_pause": "Tauottaa soivan kappaleen, ja sama komento jatkaa soittoa. Paneelin taukopainike tekee saman.",

@@ -29,19 +29,18 @@ log = logging.getLogger(__name__)
 # Discord's embed limits.
 TITLE_LIMIT = 256
 DESCRIPTION_LIMIT = 4096
-FIELD_NAME_LIMIT = 256
-FIELD_LIMIT = 1024
-FIELDS_PER_EMBED = 25
 FOOTER_LIMIT = 2048
 EMBED_LIMIT = 6000
 
-# Discord's select menu limits.
+# Discord's limits for menus and buttons.
 OPTIONS_PER_SELECT = 25
 OPTION_TEXT_LIMIT = 100
 PLACEHOLDER_LIMIT = 150
+BUTTON_LABEL_LIMIT = 80
 
-# A field needs a name, so the fields that continue a long explanation get an invisible one.
-CONTINUED = "​"
+# A feature's page takes more commands only while it stays this short, so a page fits a screen.
+# A page breaks only between commands, so a command longer than this still gets a page of its own.
+PAGE_TARGET = 2000
 
 AnyCommand = app_commands.Command[commands.Cog, ..., object]
 
@@ -177,11 +176,10 @@ def split_text(text: str, limit: int) -> list[str]:
     return pieces
 
 
-def _fields(entry: Entry) -> list[tuple[str, str]]:
-    """Returns the fields of one command, in which a long explanation continues."""
-    pieces = split_text(entry.text, FIELD_LIMIT) or [CONTINUED]
-    name = entry.usage[:FIELD_NAME_LIMIT]
-    return [(name if i == 0 else CONTINUED, piece) for i, piece in enumerate(pieces)]
+def _block(entry: Entry) -> str:
+    """Writes one command as its usage in bold, with its explanation below."""
+    header = f"**{discord.utils.escape_markdown(entry.usage)}**"
+    return f"{header}\n{entry.text}" if entry.text else header
 
 
 def _embed(title: str, description: str = "") -> discord.Embed:
@@ -197,7 +195,11 @@ def build_pages(
 ) -> list[Page]:
     """Lays the guide out as an overview page followed by the pages of each feature.
 
-    A feature whose commands do not fit one embed continues on the next page.
+    A feature's page holds its guide paragraph and then its commands, each under its usage in bold.
+    The commands are in the description, because a field holds only 1024 characters.
+    A longer explanation would continue in a field without a name, which shows as a gap.
+    A feature continues on the next page, between two commands, once a page reaches PAGE_TARGET.
+    Only a command longer than Discord allows is split at a line break onto the next page.
     Each page leaves footer_room characters for the footer that names the page.
 
     Args:
@@ -218,17 +220,23 @@ def build_pages(
     room = min(DESCRIPTION_LIMIT, budget - len(title[:TITLE_LIMIT]))
     pages = [Page(_embed(title, overview[:room]), None)]
     for index, feature in enumerate(features):
-        embed = _embed(feature.title, feature.guide[:DESCRIPTION_LIMIT])
-        pages.append(Page(embed, index))
-        for entry in feature.entries:
-            fields = _fields(entry)
-            size = sum(len(name) + len(value) for name, value in fields)
-            is_full = len(embed.fields) + len(fields) > FIELDS_PER_EMBED
-            if (is_full or len(embed) + size > budget) and embed.fields:
-                embed = _embed(feature.title)
-                pages.append(Page(embed, index))
-            for name, value in fields:
-                embed.add_field(name=name, value=value, inline=False)
+        room = min(DESCRIPTION_LIMIT, budget - len(feature.title[:TITLE_LIMIT]))
+        texts: list[str] = []
+        current = ""
+        blocks = [feature.guide] + [_block(entry) for entry in feature.entries]
+        for block in blocks:
+            if not block:
+                continue
+            candidate = f"{current}\n\n{block}" if current else block
+            if len(candidate) <= PAGE_TARGET or (not current and len(block) <= room):
+                current = candidate
+                continue
+            if current:
+                texts.append(current)
+            *full, current = split_text(block, room)
+            texts.extend(full)
+        texts.append(current)
+        pages.extend(Page(_embed(feature.title, text), index) for text in texts)
     return pages
 
 
@@ -501,6 +509,8 @@ class GuideView(discord.ui.View):
         self.opened_by: discord.Interaction | None = None
         for number, page in enumerate(pages, start=1):
             page.embed.set_footer(text=_footer(s, number, len(pages)) or None)
+        self.previous.label = s.help_previous[:BUTTON_LABEL_LIMIT]
+        self.next.label = s.help_next[:BUTTON_LABEL_LIMIT]
         self.select = FeatureSelect(s, pages, features)
         self.add_item(self.select)
         self._refresh()
@@ -533,14 +543,14 @@ class GuideView(discord.ui.View):
         """Lets only the member who opened the guide turn its pages."""
         return interaction.user.id == self.owner_id
 
-    @discord.ui.button(emoji="◀️", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(style=discord.ButtonStyle.secondary, row=1)
     async def previous(
         self, interaction: discord.Interaction, _: discord.ui.Button[GuideView]
     ) -> None:
         """Turns to the previous page."""
         await self.turn_to(interaction, self.page - 1)
 
-    @discord.ui.button(emoji="▶️", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(style=discord.ButtonStyle.secondary, row=1)
     async def next(
         self, interaction: discord.Interaction, _: discord.ui.Button[GuideView]
     ) -> None:
