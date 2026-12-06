@@ -34,6 +34,8 @@ Read it before changing code. When the repositories are cloned side by side, the
 * `INSTALL_TO` decides whether servers, users, or both can install the bot.
   In a user install, `BotApp.keep_server_commands_in_servers()` limits every command that `needs_a_server()` to server installs, so a new server-only command needs `guild_only` or guild-only `allowed_contexts`.
 * `config.py` is generic. A cog reads an api-* service with `bot.config.service("<name>")`, which maps to `API_<NAME>_URL` and `API_<NAME>_SECRET`.
+* Logs name servers by name and ID, but members and channels only by ID, and never hold a text that a member typed, such as a moderation reason.
+  A derived bot's privacy policy may promise this.
 
 ## Messages and languages
 
