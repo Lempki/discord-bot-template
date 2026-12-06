@@ -100,3 +100,8 @@ uvx --from ../dev-standards dev-standards template-check --template ../discord-b
 
 Add `--apply` to copy the template's version over every drifted file, then review the result with `git diff` before committing.
 Keep bot-specific changes in files outside the manifest, such as the README, `localization.py`, `compose.stack.yml`, and the bot's own cogs.
+
+Every Monday, `.github/workflows/template-sync.yml` runs the same check on GitHub and opens a pull request from the branch `template-sync` when core files differ.
+It needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** turned on in the repository.
+GitHub does not let that pull request change workflow files, so its description lists any that still need a local `--apply`.
+`.github/workflows/cleanup.yml` deletes old versions of the image from the GitHub Container Registry once a month, and keeps the 10 newest releases.

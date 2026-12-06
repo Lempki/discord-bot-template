@@ -181,6 +181,12 @@ path = ".github/dependabot.yml"
 path = ".github/workflows/release.yml"
 
 [[file]]
+path = ".github/workflows/cleanup.yml"
+
+[[file]]
+path = ".github/workflows/template-sync.yml"
+
+[[file]]
 path = ".github/smoke-test.sh"
 
 [[file]]
