@@ -1732,11 +1732,11 @@ class MediaCog(commands.Cog, name="Media"):
     @queue_group.command(name="remove")
     @in_bot_channel()
     @app_commands.checks.cooldown(CONTROL_RATE, CONTROL_PER_SECONDS)
-    @app_commands.describe(position="The track's number in /queue show.")
+    @app_commands.describe(position="The song's number in /queue show.")
     async def remove(
         self, interaction: discord.Interaction, position: app_commands.Range[int, 1]
     ) -> None:
-        """Remove a track from the queue."""
+        """Remove a song from the queue."""
         s = self.bot.strings_for(interaction)
         player = self.player(guild_of(interaction))
         if not await self._may_change(interaction, player, position):
@@ -1753,7 +1753,7 @@ class MediaCog(commands.Cog, name="Media"):
     @in_bot_channel()
     @app_commands.checks.cooldown(CONTROL_RATE, CONTROL_PER_SECONDS)
     @app_commands.describe(
-        position="The track's number in /queue show.", to="The track's new number."
+        position="The song's number in /queue show.", to="The song's new number."
     )
     async def move(
         self,
@@ -1761,7 +1761,7 @@ class MediaCog(commands.Cog, name="Media"):
         position: app_commands.Range[int, 1],
         to: app_commands.Range[int, 1],
     ) -> None:
-        """Move a track to another place in the queue."""
+        """Move a song to another place in the queue."""
         s = self.bot.strings_for(interaction)
         player = self.player(guild_of(interaction))
         if not await self._may_change(interaction, player, position):
@@ -1781,7 +1781,7 @@ class MediaCog(commands.Cog, name="Media"):
     @in_bot_channel()
     @app_commands.checks.cooldown(CONTROL_RATE, CONTROL_PER_SECONDS)
     async def shuffle(self, interaction: discord.Interaction) -> None:
-        """Shuffle the tracks waiting in the queue."""
+        """Shuffle the songs waiting in the queue."""
         s = self.bot.strings_for(interaction)
         guild = guild_of(interaction)
         if not await self.may_control(interaction.user, guild):
@@ -1803,7 +1803,7 @@ class MediaCog(commands.Cog, name="Media"):
     @in_bot_channel()
     @app_commands.checks.cooldown(CONTROL_RATE, CONTROL_PER_SECONDS)
     async def clear(self, interaction: discord.Interaction) -> None:
-        """Remove every waiting track. The current track keeps playing."""
+        """Remove every waiting song. The current song keeps playing."""
         s = self.bot.strings_for(interaction)
         guild = guild_of(interaction)
         if not await self.may_control(interaction.user, guild):
@@ -1824,11 +1824,11 @@ class MediaCog(commands.Cog, name="Media"):
     @queue_group.command(name="skipto")
     @in_bot_channel()
     @app_commands.checks.cooldown(CONTROL_RATE, CONTROL_PER_SECONDS)
-    @app_commands.describe(position="The track's number in /queue show.")
+    @app_commands.describe(position="The song's number in /queue show.")
     async def skip_to(
         self, interaction: discord.Interaction, position: app_commands.Range[int, 1]
     ) -> None:
-        """Skip to a track in the queue, dropping the tracks before it."""
+        """Skip to a song in the queue, dropping the songs before it."""
         s = self.bot.strings_for(interaction)
         guild = guild_of(interaction)
         if not await self.may_control(interaction.user, guild):

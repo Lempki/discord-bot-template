@@ -17,6 +17,8 @@ Read it before changing code. When the repositories are cloned side by side, the
 * `cogs/` holds one feature group per module.
 * `utils/` holds shared helpers such as the database module and command checks.
 * `utils/strings.py` holds the core cogs' messages in every language, and `localization.py` adds this bot's own.
+* `docs/` holds the guides that the README links to. They are core files, so they describe only what every bot shares, and a bot's README adds its own commands, settings, and permissions.
+  A change to a core feature updates its page in `docs/` in the same change.
 * `utils/moderation.py` holds `issue_warning()`, which `/warn` and the AutoMod escalation share.
 * `utils/heartbeat.py` refreshes `/tmp/bot-healthy` every 30 seconds while the gateway is connected, which the Dockerfile's health check reads. With `HEARTBEAT_URL` set, it also reports to that service every 5 minutes. The URL works like a password, so it never goes into a log.
 * `utils/about.py` reads the name, version, and repository link that `/about` shows from `pyproject.toml`.

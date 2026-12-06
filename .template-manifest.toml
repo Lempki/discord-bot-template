@@ -185,3 +185,21 @@ path = ".github/smoke-test.sh"
 
 [[file]]
 path = ".github/ISSUE_TEMPLATE/idea.yml"
+
+[[file]]
+path = "docs/configuration.md"
+
+[[file]]
+path = "docs/development.md"
+
+[[file]]
+path = "docs/discord-setup.md"
+
+[[file]]
+path = "docs/moderation.md"
+
+[[file]]
+path = "docs/music.md"
+
+[[file]]
+path = "docs/running.md"
