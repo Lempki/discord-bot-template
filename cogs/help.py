@@ -341,7 +341,7 @@ class HelpCog(commands.Cog, name="Help"):
 
     @app_commands.command(name="help")
     async def help_command(self, interaction: discord.Interaction) -> None:
-        """Show a short guide to the bot and the commands you can use here."""
+        """Show a guide to the bot's features and the commands you can use here."""
         await self.send_guide(interaction)
 
     async def send_guide(self, interaction: discord.Interaction) -> None:

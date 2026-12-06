@@ -132,6 +132,7 @@ RELEASE_FILES = (
     "README.md",
     "compose.stack.yml",
     "docker-compose.yml",
+    "docs",
     "run.bat",
     "run.sh",
     "scripts",
