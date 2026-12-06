@@ -10,10 +10,11 @@ on:
 
 jobs:
   sync:
-    uses: Lempki/dev-standards/.github/workflows/template-sync.yml@v0.9.0
+    uses: Lempki/dev-standards/.github/workflows/template-sync.yml@v0.9.1
     permissions:
       contents: write
       pull-requests: write
       actions: write
+      statuses: write
     with:
       template: Lempki/discord-bot-template

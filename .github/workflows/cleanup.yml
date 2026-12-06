@@ -15,7 +15,7 @@ on:
 
 jobs:
   images:
-    uses: Lempki/dev-standards/.github/workflows/ghcr-cleanup.yml@v0.9.0
+    uses: Lempki/dev-standards/.github/workflows/ghcr-cleanup.yml@v0.9.1
     permissions:
       packages: write
     with:
